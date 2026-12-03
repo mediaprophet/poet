@@ -29,7 +29,7 @@ const BADGE_STYLE: &str = "background:#1e293b;color:#38bdf8;border:1px solid #33
 #[component]
 /// 9-Tab WordNet & `.q42` Ontology Studio (`OntologyBody`).
 pub fn OntologyBody() -> Element {
-    let mut active_tab = use_signal(|| OntologyWorkbenchTab::WordNetVocabMapper);
+    let mut active_tab = use_signal(|| OntologyWorkbenchTab::ThoughtwareGalaxy);
     let mut wn_query = use_signal(|| String::new());
     let mut wn_pos_filter = use_signal(|| Option::<WordNetPos>::None);
     let mut text_sample = use_signal(|| {
@@ -95,6 +95,16 @@ pub fn OntologyBody() -> Element {
             }
 
             match active_tab() {
+                OntologyWorkbenchTab::ThoughtwareGalaxy => rsx! {
+                    crate::thoughtware_galaxy::ThoughtwareGalaxyStudioBay {
+                        initial_section: Some(crate::thoughtware_galaxy::GalaxyStudioSection::GalaxyManifold)
+                    }
+                },
+                OntologyWorkbenchTab::UnrecordedUtfLexicon => rsx! {
+                    crate::thoughtware_galaxy::ThoughtwareGalaxyStudioBay {
+                        initial_section: Some(crate::thoughtware_galaxy::GalaxyStudioSection::UnrecordedUtfLexicon)
+                    }
+                },
                 OntologyWorkbenchTab::WordNetVocabMapper => rsx! {
                     div { style: PANEL_BOX,
                         div { style: "display:flex;gap:6px;flex-wrap:wrap;align-items:center;",

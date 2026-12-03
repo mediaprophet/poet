@@ -31,6 +31,7 @@ pub mod store;
 mod styles;
 pub mod synth_modular_containers;
 pub mod telemetry_drawer;
+pub mod thoughtware_galaxy;
 pub mod toolchain_deck;
 mod tools;
 pub mod verifiable_pdf_printer;

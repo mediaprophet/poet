@@ -295,9 +295,11 @@ pub struct CompiledQ42OntologyArtifact {
     pub extracted_quads: Vec<(String, String, String, String)>,
 }
 
-/// 9 tabs of the Poet Ontology Workbench (matching `poet-app` + `poet-aether-ui`).
+/// 11 tabs of the Poet Ontology Workbench (matching `poet-app` + `poet-aether-ui` + `ThoughtwareGalaxy`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum OntologyWorkbenchTab {
+    ThoughtwareGalaxy,
+    UnrecordedUtfLexicon,
     LibraryAndQ42Compiler,
     GraphCanvas,
     N3AndTurtleEditor,
@@ -310,7 +312,9 @@ pub enum OntologyWorkbenchTab {
 }
 
 impl OntologyWorkbenchTab {
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 11] = [
+        Self::ThoughtwareGalaxy,
+        Self::UnrecordedUtfLexicon,
         Self::LibraryAndQ42Compiler,
         Self::GraphCanvas,
         Self::N3AndTurtleEditor,
@@ -324,6 +328,8 @@ impl OntologyWorkbenchTab {
 
     pub fn title(self) -> &'static str {
         match self {
+            Self::ThoughtwareGalaxy => "0. Thoughtware Galaxy (10D)",
+            Self::UnrecordedUtfLexicon => "0b. Unrecorded UTF Lexicon",
             Self::LibraryAndQ42Compiler => "1. Library & .q42 Compiler",
             Self::GraphCanvas => "2. Graph Canvas",
             Self::N3AndTurtleEditor => "3. N3 / Turtle Logic",

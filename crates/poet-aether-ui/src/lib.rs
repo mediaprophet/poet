@@ -4,7 +4,9 @@
 
 use aether::prelude::*;
 
+pub mod anchor_authoring;
 pub mod bodies;
+pub mod call_trust_hud;
 mod chest;
 mod chrome;
 mod containers;

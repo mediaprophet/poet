@@ -15,7 +15,8 @@ etalon-render = { workspace = true }
 etalon-wgsl-forge = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-qualia-core-db = { path = "../../../qualiaDB/crates/qualia-core-db", default-features = false, features = ["profile_target_1024", "zk-culling", "gpu-runtime", "gpu-native-portable", "gpu-native-dx12", "wgsl-forge", "privacy-he", "sanctuary-crypto"], optional = true }
+qualia-core-db = { path = "../../../qualiaDB/crates/qualia-core-db", default-features = false }
+asset-production-vibe = { path = "../../../hypermedia-production/crates/asset-production-vibe" }
 webizen-render = { path = "../../../qualiaDB/crates/webizen-render", optional = true }
 aether-native = { workspace = true, optional = true }
 
@@ -40,5 +41,5 @@ default = []
 desktop = ["aether/desktop"]
 web = ["aether/web"]
 native = ["aether/native"]
-native-engine = ["dep:qualia-core-db", "dep:webizen-render", "etalon-render/gpu", "etalon-wgsl-forge/naga-validate"]
+native-engine = ["qualia-core-db/profile_target_1024", "qualia-core-db/zk-culling", "qualia-core-db/gpu-runtime", "qualia-core-db/gpu-native-portable", "qualia-core-db/gpu-native-dx12", "qualia-core-db/wgsl-forge", "qualia-core-db/privacy-he", "qualia-core-db/sanctuary-crypto", "dep:webizen-render", "etalon-render/gpu", "etalon-wgsl-forge/prism-validate"]
 desktop-native = ["dep:aether-native"]

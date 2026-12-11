@@ -10,10 +10,12 @@ pub mod call_trust_hud;
 mod chest;
 mod chrome;
 mod containers;
+pub mod dcc_panels;
 pub mod engine;
 pub mod etalon_bridge;
 pub mod evidentiary_cold_archiver_qar;
 mod gpu_frame;
+pub mod hmc_workspace;
 pub mod host;
 pub mod icons;
 mod inspector;
@@ -24,6 +26,8 @@ pub mod lexicon_bay;
 pub mod lexicon_catalog;
 mod manifolds;
 pub mod mindmap_links;
+pub mod modular_panel_runtime;
+pub mod morphism_studio;
 pub mod qap_container_v1;
 pub mod qap_space_multi_device_wm;
 mod radial_menu;
@@ -454,5 +458,114 @@ mod poet_overhaul_tests {
             .expect("recalls v0.0.40 pcon");
         assert_eq!(cert.recalled_payload_bytes, v1_pcon);
         assert!(cert.payload_digest_verified && cert.cumulative_chain_verified);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn morphism_catalog_1186_and_hmc_edit_roundtrip() {
+        use crate::hmc_workspace::{HmcEntryMode, HmcWorkingCopy};
+        use crate::morphism_studio::{
+            invoke_morphism_json, list_morphism_categories, morphism_catalog_stats,
+            search_morphisms,
+        };
+
+        let (m_count, c_count, q_count) = morphism_catalog_stats();
+        assert_eq!(m_count, 1186, "all 1,186 canonical morphisms must be exposed");
+        assert_eq!(c_count, 84, "all 84 morphism categories must be exposed");
+        assert_eq!(q_count, 3558, "all 3,558 NQuin48 ontology triples must be exposed");
+
+        let cats = list_morphism_categories();
+        assert_eq!(cats.len(), 84);
+        let hits = search_morphisms(Some("locus"), "construct", 10);
+        assert!(hits.iter().any(|m| m.id == "hypermedia.locus.construct"));
+
+        // Live AssetHost invocation via Poet's morphism runner
+        let out = invoke_morphism_json(
+            "hypermedia.locus.construct",
+            r#"{"shape":"circle","radius":12.0,"segments":16}"#,
+        );
+        assert!(out.ok, "locus.construct failed: {:?}", out.diagnostic);
+        assert_eq!(out.canonical_id, "hypermedia.locus.construct");
+
+        // HMC container pack -> parse -> verify -> edit -> repack roundtrip
+        let mut copy = HmcWorkingCopy::sample();
+        copy.upsert_binary_entry("assets/model.10d", "10d", b"10D\0stub-payload".to_vec());
+        let sealed = copy.to_hmc_bytes().expect("seals .hmc bundle");
+        let mut reopened =
+            HmcWorkingCopy::from_hmc_bytes(&sealed, Some("test.hmc".into())).expect("opens .hmc");
+        assert_eq!(reopened.entries.len(), 4);
+        assert!(reopened.entries.iter().all(|e| e.hash_verified));
+        assert_eq!(
+            reopened
+                .entries
+                .iter()
+                .find(|e| e.key == "vibe/scene.vibe")
+                .unwrap()
+                .mode(),
+            HmcEntryMode::VibeScript
+        );
+        assert_eq!(
+            reopened
+                .entries
+                .iter()
+                .find(|e| e.key == "assets/model.10d")
+                .unwrap()
+                .mode(),
+            HmcEntryMode::Binary10d
+        );
+
+        // Edit a file inside the reopened .hmc and repack
+        reopened.upsert_text_entry("vibe/scene.vibe", "vibe", "// edited in Poet\n".into());
+        let repacked = reopened.to_hmc_bytes().expect("repacks edited .hmc");
+        let verified = HmcWorkingCopy::from_hmc_bytes(&repacked, None).expect("re-verifies .hmc");
+        assert_eq!(
+            verified
+                .entries
+                .iter()
+                .find(|e| e.key == "vibe/scene.vibe")
+                .unwrap()
+                .text_lossy(),
+            "// edited in Poet\n"
+        );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn all_20_modular_pcon_panels_valid_and_morphisms_resolve() {
+        use crate::modular_panel_runtime::{builtin_modular_panels, ModularPanelSpec};
+        use crate::morphism_studio::invoke_morphism_json;
+
+        let panels = builtin_modular_panels();
+        assert_eq!(panels.len(), 20, "all 20 modular .pcon.json panels must parse");
+        for p in &panels {
+            assert!(!p.widgets.is_empty(), "panel {} needs widgets", p.id);
+            assert!(!p.actions.is_empty(), "panel {} needs actions", p.id);
+            for act in &p.actions {
+                assert!(
+                    asset_production_vibe::ontology::canonical_morphism_id(&act.morphism).is_some(),
+                    "panel '{}' action '{}' references unknown morphism '{}'",
+                    p.id,
+                    act.label,
+                    act.morphism
+                );
+                let defaults = p.default_values();
+                let rendered = ModularPanelSpec::render_args(&act.args, &defaults);
+                serde_json::from_str::<serde_json::Value>(&rendered).unwrap_or_else(|e| {
+                    panic!(
+                        "panel '{}' action '{}' produced invalid JSON '{}': {e}",
+                        p.id, act.label, rendered
+                    )
+                });
+            }
+        }
+
+        // Verify live execution of the Animation Authoring & Representation modular panel
+        let anim = panels
+            .iter()
+            .find(|p| p.id == "anim-representation-studio")
+            .expect("anim-representation-studio panel exists");
+        let args = ModularPanelSpec::render_args(&anim.actions[0].args, &anim.default_values());
+        let out = invoke_morphism_json(&anim.actions[0].morphism, &args);
+        assert!(out.ok, "anim sample_frames failed: {:?}", out.diagnostic);
     }
 }

@@ -18,10 +18,19 @@ pub fn TopMenubar(wb: Signal<Workbench>) -> Element {
                 span { class: "brand-icon", "🌌" }
                 span { style: "font-weight:700;font-size:13px;letter-spacing:0.04em;color:var(--accent-cyan);margin-right:8px;", "POET" }
                 Menu { name: "file", label: "File", open, wb,
-                    Item { left: "New Manifold Desk", right: "held", held: true }
+                    Item { left: "New Manifold Desk (Reset Active)", right: "",
+                        action: move |_| {
+                            let mut s = wb();
+                            let active = s.active;
+                            s.switch(active);
+                            s.note(format!("Reset {} manifold desk", active.short()));
+                            s.menu = None;
+                            wb.set(s);
+                        } }
                     Item { left: "Open .hcf Desk (clipboard)", right: "Ctrl+O",
                         action: move |_| host::open_hcf_from_clipboard(wb) }
-                    Item { left: "Import .hcf Container", right: "held", held: true }
+                    Item { left: "Import .hcf Container (from clipboard)", right: "",
+                        action: move |_| host::open_hcf_from_clipboard(wb) }
                     Divider {}
                     Item { left: "Save Desk Checkpoint (local)", right: "Ctrl+S",
                         action: move |_| host::save_checkpoint(wb) }
@@ -85,13 +94,40 @@ pub fn TopMenubar(wb: Signal<Workbench>) -> Element {
                             s.menu = None;
                             wb.set(s);
                         } }
-                    Item { left: "Export Solid Pod Turtle", right: "held", held: true }
+                    Item { left: "Open .hmc Container Panel on Canvas", right: "",
+                        action: move |_| {
+                            let mut s = wb();
+                            s.spawn_container(super::kinds::ContainerKind::HmcExplorer, "📦 .hmc Container Explorer & Editor");
+                            s.menu = None;
+                            wb.set(s);
+                        } }
+                    Item { left: "Open λ Morphism Runner (1,186) on Canvas", right: "",
+                        action: move |_| {
+                            let mut s = wb();
+                            s.spawn_container(super::kinds::ContainerKind::MorphismRunner, "λ Morphism Runner (1,186)");
+                            s.menu = None;
+                            wb.set(s);
+                        } }
+                    Item { left: "Export Solid Pod Turtle (.ttl)", right: "",
+                        action: move |_| {
+                            let mut s = wb();
+                            let ttl = s.to_turtle();
+                            let fname = format!("{}-solid-pod.ttl", s.active.id());
+                            match host::export_text_file(&fname, &ttl) {
+                                Ok(dest) => s.note(format!("Exported Solid Pod Turtle → {dest}")),
+                                Err(err) => s.note(format!("Turtle export failed: {err}")),
+                            }
+                            s.menu = None;
+                            wb.set(s);
+                        } }
                 }
                 Menu { name: "canvases", label: "Manifolds", open, wb,
                     for (id, hint) in [
-                        (ManifoldId::Research, "Alt+1"), (ManifoldId::Social, "Alt+2"), (ManifoldId::Knowledge, "Alt+3"),
-                        (ManifoldId::Projects, "Alt+4"), (ManifoldId::Rights, "Alt+5"), (ManifoldId::Sanctuary, "Alt+6"),
-                        (ManifoldId::Media, "Alt+7"), (ManifoldId::Communications, "Alt+8"), (ManifoldId::Settings, "Alt+9"),
+                        (ManifoldId::Research, "Alt+1"), (ManifoldId::Media, "Alt+2"), (ManifoldId::Social, "Alt+3"),
+                        (ManifoldId::Communications, "Alt+4"), (ManifoldId::Knowledge, "Alt+5"), (ManifoldId::Ontology, ""),
+                        (ManifoldId::Projects, "Alt+6"), (ManifoldId::Rights, "Alt+7"), (ManifoldId::Sanctuary, "Alt+8"),
+                        (ManifoldId::Health, ""), (ManifoldId::Anatomy, ""), (ManifoldId::Studio, ""),
+                        (ManifoldId::Datasets, ""), (ManifoldId::Settings, "Alt+9"), (ManifoldId::Devices, ""),
                         (ManifoldId::Vibe, "Alt+0"),
                     ] {
                         CanvasItem { wb, id, hint }
@@ -150,7 +186,16 @@ pub fn TopMenubar(wb: Signal<Workbench>) -> Element {
                     class: "ambient-job-indicator",
                     style: "display:flex;align-items:center;gap:6px;padding:3px 10px;background:rgba(0,200,255,0.08);border:1px solid rgba(0,200,255,0.25);border-radius:12px;font-size:11px;color:var(--accent-cyan);",
                     span { style: "display:inline-block;width:7px;height:7px;border-radius:50%;background:#00E676;box-shadow:0 0 6px #00E676;" }
-                    span { "Mesh · held / not yet · 42MB Sentinel OK" }
+                    span {
+                        {
+                            let (m_count, _, _) = crate::morphism_studio::morphism_catalog_stats();
+                            if m_count > 0 {
+                                format!("Native AssetHost ({m_count} λ) · 42MB Sentinel OK")
+                            } else {
+                                "Poet WASM · 42MB Sentinel OK".to_string()
+                            }
+                        }
+                    }
                 }
                 span { style: "font-family:var(--font-mono);font-size:11px;color:var(--text-muted);", "Poet HyperCanvas · vibe-0.1" }
             }

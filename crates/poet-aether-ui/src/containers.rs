@@ -96,7 +96,7 @@ pub fn ManifoldPortalMiniPreview(#[props(default = "Nested Sub-Manifold Portal")
 
 #[component]
 /// Aether `NodeBody` component.
-pub fn NodeBody(kind: ContainerKind) -> Element {
+pub fn NodeBody(kind: ContainerKind, #[props(default)] title: String) -> Element {
     rsx! {
         match kind {
             ContainerKind::Code => rsx! {
@@ -178,6 +178,88 @@ pub fn NodeBody(kind: ContainerKind) -> Element {
             ContainerKind::Pdf => rsx! { PdfStudioBody {} },
             ContainerKind::Vector => rsx! { VectorRasterStudioBody {} },
             ContainerKind::SemanticInstrument => rsx! { crate::instrument_bay::InstrumentBay {} },
+            ContainerKind::MorphismRunner => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! { crate::morphism_studio::MorphismStudioBay { wb: wb_ctx } }
+            }
+            ContainerKind::HmcExplorer => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! { crate::hmc_workspace::HmcWorkspaceStudioBay { wb: wb_ctx } }
+            }
+            ContainerKind::Anatomy => rsx! {
+                div { style: "display:grid;gap:8px;padding:6px;",
+                    CadStudioBody {}
+                    HealthBody {}
+                }
+            },
+            ContainerKind::Studio => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! {
+                    div { style: "display:grid;gap:8px;padding:6px;",
+                        crate::morphism_studio::MorphismStudioBay { wb: wb_ctx }
+                        MediaBody {}
+                    }
+                }
+            }
+            ContainerKind::Datasets => rsx! {
+                div { style: "display:grid;gap:8px;padding:6px;",
+                    SheetBody {}
+                    ShedToolboxRunner { target_id: "datasets-shed".to_string(), wb: None }
+                }
+            },
+            ContainerKind::Devices => rsx! {
+                div { style: "display:grid;gap:8px;padding:6px;",
+                    DomainsBody {}
+                    JobCenterBody {}
+                }
+            },
+            ContainerKind::PhotoLayers => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! { crate::dcc_panels::PhotoLayersPanel { wb: wb_ctx } }
+            }
+            ContainerKind::VideoTimeline => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! { crate::dcc_panels::VideoTimelinePanel { wb: wb_ctx } }
+            }
+            ContainerKind::AudioMixer => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! { crate::dcc_panels::AudioMixerPanel { wb: wb_ctx } }
+            }
+            ContainerKind::SceneOutliner => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                rsx! { crate::dcc_panels::SceneOutlinerPanel { wb: wb_ctx } }
+            }
+            ContainerKind::ModularPanel => {
+                let wb_ctx = consume_context::<Signal<Workbench>>();
+                let pcon_id = title
+                    .split("[pcon:")
+                    .nth(1)
+                    .and_then(|rest| rest.split(']').next());
+                let from_hmc = pcon_id.and_then(|pid| {
+                    try_consume_context::<Signal<crate::hmc_workspace::HmcWorkingCopy>>().and_then(
+                        |hmc| {
+                            let key = format!("panels/{pid}.pcon.json");
+                            hmc().entries
+                                .iter()
+                                .find(|e| e.key == key || e.key.ends_with(&format!("{pid}.pcon.json")))
+                                .and_then(|e| {
+                                    crate::modular_panel_runtime::ModularPanelSpec::from_json(
+                                        &e.text_lossy(),
+                                    )
+                                    .ok()
+                                })
+                        },
+                    )
+                });
+                let spec = from_hmc.or_else(|| {
+                    pcon_id.and_then(crate::modular_panel_runtime::find_builtin_panel)
+                });
+                if let Some(spec) = spec {
+                    rsx! { crate::modular_panel_runtime::ModularPanelView { spec, wb: wb_ctx } }
+                } else {
+                    rsx! { crate::modular_panel_runtime::ModularPanelGallery { wb: wb_ctx } }
+                }
+            }
         }
     }
 }

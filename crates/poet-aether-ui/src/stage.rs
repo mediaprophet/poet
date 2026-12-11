@@ -494,7 +494,7 @@ fn ContainerNode(
                 }
             }
             div { class: "container-body",
-                NodeBody { kind: node.kind }
+                NodeBody { kind: node.kind, title: node.title.clone() }
             }
             div {
                 class: "container-port port-in",

@@ -19,12 +19,18 @@ pub fn load_manifold(id: ManifoldId) -> ManifoldSeed {
         ManifoldId::Research => research(),
         ManifoldId::Social => social(),
         ManifoldId::Knowledge => knowledge(),
+        ManifoldId::Ontology => ontology(),
         ManifoldId::Projects => projects(),
         ManifoldId::Rights => rights(),
         ManifoldId::Sanctuary => sanctuary(),
+        ManifoldId::Health => health(),
+        ManifoldId::Anatomy => anatomy(),
         ManifoldId::Media => media(),
+        ManifoldId::Studio => studio(),
+        ManifoldId::Datasets => datasets(),
         ManifoldId::Communications => communications(),
         ManifoldId::Settings => settings(),
+        ManifoldId::Devices => devices(),
         ManifoldId::Vibe => vibe(),
     }
 }
@@ -566,5 +572,93 @@ fn settings() -> ManifoldSeed {
             "data-pipe",
             "vibe:versionsProjectArtifacts",
         )],
+    }
+}
+
+fn ontology() -> ManifoldSeed {
+    ManifoldSeed {
+        id: ManifoldId::Ontology,
+        title: ManifoldId::Ontology.title(),
+        graph_iri: ManifoldId::Ontology.graph_iri(),
+        strata: vec![Strata::Technical, Strata::Legal, Strata::Social],
+        nodes: vec![
+            node("container-ont-01", ContainerKind::Ontology, "WordNet 3.1 & .q42 Ontology Studio", 70.0, 60.0, 520.0, 380.0, 120.0, 1.0, Strata::Technical, Epistemic::Objective),
+            node("container-ont-hmc", ContainerKind::HmcExplorer, "Ontology .hmc Container", 620.0, 60.0, 520.0, 380.0, 100.0, 1.0, Strata::Technical, Epistemic::Objective),
+        ],
+        wires: vec![wire("wire-ont1", "container-ont-01", "container-ont-hmc", "data-pipe", "q42:packsIntoHmc")],
+    }
+}
+
+fn health() -> ManifoldSeed {
+    ManifoldSeed {
+        id: ManifoldId::Health,
+        title: ManifoldId::Health.title(),
+        graph_iri: ManifoldId::Health.graph_iri(),
+        strata: vec![Strata::Social, Strata::Legal, Strata::Technical],
+        nodes: vec![
+            node("container-hlt-01", ContainerKind::Health, "Clinical Risk & Wellfair Telemetry", 70.0, 60.0, 500.0, 360.0, 100.0, 1.0, Strata::Social, Epistemic::Objective),
+            node("container-hlt-doc", ContainerKind::Doc, "Clinical Dossier & Consent CML", 600.0, 60.0, 480.0, 360.0, 80.0, 1.0, Strata::Legal, Epistemic::Intersubjective),
+        ],
+        wires: vec![wire("wire-hlt1", "container-hlt-01", "container-hlt-doc", "semantic-rel", "health:groundsDossier")],
+    }
+}
+
+fn anatomy() -> ManifoldSeed {
+    ManifoldSeed {
+        id: ManifoldId::Anatomy,
+        title: ManifoldId::Anatomy.title(),
+        graph_iri: ManifoldId::Anatomy.graph_iri(),
+        strata: vec![Strata::Environmental, Strata::Technical],
+        nodes: vec![
+            node("container-ana-01", ContainerKind::Anatomy, "Anatomical Topology & Cavity SDF", 70.0, 60.0, 520.0, 380.0, 140.0, 1.0, Strata::Environmental, Epistemic::Objective),
+            node("container-ana-mor", ContainerKind::MorphismRunner, "Anatomy & Biophysics Morphisms", 620.0, 60.0, 520.0, 380.0, 120.0, 1.0, Strata::Technical, Epistemic::Objective),
+        ],
+        wires: vec![wire("wire-ana1", "container-ana-mor", "container-ana-01", "data-pipe", "hm:synthesizesAnatomy10d")],
+    }
+}
+
+fn studio() -> ManifoldSeed {
+    ManifoldSeed {
+        id: ManifoldId::Studio,
+        title: ManifoldId::Studio.title(),
+        graph_iri: ManifoldId::Studio.graph_iri(),
+        strata: vec![Strata::Technical, Strata::Social],
+        nodes: vec![
+            node("container-stu-mor", ContainerKind::MorphismRunner, "λ Morphism Runner (1,186 Morphisms · 84 Categories)", 60.0, 60.0, 560.0, 420.0, 150.0, 1.0, Strata::Technical, Epistemic::Objective),
+            node("container-stu-hmc", ContainerKind::HmcExplorer, "📦 .hmc Container Explorer & Multi-Format Editor", 650.0, 60.0, 560.0, 420.0, 140.0, 1.0, Strata::Technical, Epistemic::Objective),
+            node("container-stu-med", ContainerKind::Media, "10D Holographic & Media Preview", 60.0, 510.0, 560.0, 320.0, 100.0, 1.0, Strata::Technical, Epistemic::Objective),
+        ],
+        wires: vec![
+            wire("wire-stu1", "container-stu-mor", "container-stu-hmc", "data-pipe", "hm:stagesArtifactInHmc"),
+            wire("wire-stu2", "container-stu-hmc", "container-stu-med", "data-pipe", "hm:previews10dContainer"),
+        ],
+    }
+}
+
+fn datasets() -> ManifoldSeed {
+    ManifoldSeed {
+        id: ManifoldId::Datasets,
+        title: ManifoldId::Datasets.title(),
+        graph_iri: ManifoldId::Datasets.graph_iri(),
+        strata: vec![Strata::Technical, Strata::Financial],
+        nodes: vec![
+            node("container-ds-01", ContainerKind::Datasets, "Structured Datasets & Tensor Cubes", 70.0, 60.0, 520.0, 380.0, 100.0, 1.0, Strata::Technical, Epistemic::Objective),
+            node("container-ds-sh", ContainerKind::Sheet, "Reactive Spreadsheet & QUDT", 620.0, 60.0, 500.0, 380.0, 90.0, 1.0, Strata::Financial, Epistemic::Objective),
+        ],
+        wires: vec![wire("wire-ds1", "container-ds-01", "container-ds-sh", "data-pipe", "qudt:projectsTable")],
+    }
+}
+
+fn devices() -> ManifoldSeed {
+    ManifoldSeed {
+        id: ManifoldId::Devices,
+        title: ManifoldId::Devices.title(),
+        graph_iri: ManifoldId::Devices.graph_iri(),
+        strata: vec![Strata::Technical, Strata::Legal],
+        nodes: vec![
+            node("container-dev-01", ContainerKind::Devices, "Devices, Sensors & Multi-Device Mesh", 70.0, 60.0, 520.0, 360.0, 100.0, 1.0, Strata::Technical, Epistemic::Objective),
+            node("container-dev-rtc", ContainerKind::WebRtc, "WebRTC Swarm & Local Sync", 620.0, 60.0, 460.0, 360.0, 90.0, 1.0, Strata::Technical, Epistemic::Intersubjective),
+        ],
+        wires: vec![wire("wire-dev1", "container-dev-01", "container-dev-rtc", "data-pipe", "qap:syncsDeviceHorizon")],
     }
 }

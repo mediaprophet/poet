@@ -165,8 +165,8 @@ pub const STUDIO_REGISTRY: &[StudioDescriptor; 12] = &[
     },
     StudioDescriptor {
         domain: StudioDomain::ShaderStudio, id: "shader", title: "Shader Studio", primary_seam: "wgsl-gpu-pipeline",
-        toolboxes: &[tb("pipeline", "Stages", &["vertex", "fragment", "compute", "bind-group"]), tb("resources", "Resources", &["uniform", "storage", "sampler"]), tb("diagnostics", "Diagnostics", &["naga", "disasm", "timing", "reload"])],
-        default_toolchain: &[step("kernel", "WgslForge.compose_kernel", "Emit WGSL"), step("naga", "WgslForge.validate_shader", "Validate Naga"), step("catalog", "Shaders.list", "Query shaders"), step("tune", "WgslForge.tune_workgroup", "Tune GPU")],
+        toolboxes: &[tb("pipeline", "Stages", &["vertex", "fragment", "compute", "bind-group"]), tb("resources", "Resources", &["uniform", "storage", "sampler"]), tb("diagnostics", "Diagnostics", &["prism", "disasm", "timing", "reload"])],
+        default_toolchain: &[step("kernel", "WgslForge.compose_kernel", "Emit WGSL"), step("prism", "WgslForge.validate_shader", "Validate Prism"), step("catalog", "Shaders.list", "Query shaders"), step("tune", "WgslForge.tune_workgroup", "Tune GPU")],
         inspector_bindings: &[prop("workgroup_x", "number-input", "threads"), prop("workgroup_y", "number-input", "threads"), prop("workgroup_z", "number-input", "threads"), prop("cull_mode", "segmented-button", "")],
         vibe_capabilities: &["WgslForge.compose_kernel", "WgslForge.validate_shader", "WgslForge.tune_workgroup", "WgslForge.compile_pipeline", "Shaders.list"],
         mcp_tool: "shader_studio",

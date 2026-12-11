@@ -7,26 +7,38 @@ pub enum ManifoldId {
     Research,
     Social,
     Knowledge,
+    Ontology,
     Projects,
     Rights,
     Sanctuary,
+    Health,
+    Anatomy,
     Media,
+    Studio,
+    Datasets,
     Communications,
     Settings,
+    Devices,
     Vibe,
 }
 
 impl ManifoldId {
-    pub const ALL: [Self; 10] = [
+    pub const ALL: [Self; 16] = [
         Self::Research,
+        Self::Media,
         Self::Social,
+        Self::Communications,
         Self::Knowledge,
+        Self::Ontology,
         Self::Projects,
         Self::Rights,
         Self::Sanctuary,
-        Self::Media,
-        Self::Communications,
+        Self::Health,
+        Self::Anatomy,
+        Self::Studio,
+        Self::Datasets,
         Self::Settings,
+        Self::Devices,
         Self::Vibe,
     ];
 
@@ -36,12 +48,18 @@ impl ManifoldId {
             Self::Research => "manifold-research-01",
             Self::Social => "manifold-social-01",
             Self::Knowledge => "manifold-knowledge-01",
+            Self::Ontology => "manifold-ontology-01",
             Self::Projects => "manifold-projects-01",
             Self::Rights => "manifold-rights-01",
             Self::Sanctuary => "manifold-sanctuary-01",
+            Self::Health => "manifold-health-01",
+            Self::Anatomy => "manifold-anatomy-01",
             Self::Media => "manifold-media-01",
+            Self::Studio => "manifold-studio-01",
+            Self::Datasets => "manifold-datasets-01",
             Self::Communications => "manifold-communications-01",
             Self::Settings => "manifold-settings-01",
+            Self::Devices => "manifold-devices-01",
             Self::Vibe => "manifold-vibe-01",
         }
     }
@@ -52,12 +70,18 @@ impl ManifoldId {
             Self::Research => "Research & Epistemological Mindware",
             Self::Social => "Social ERP & Multi-Agent Collaboration",
             Self::Knowledge => "Knowledge Graphs & Ontological Mindware",
+            Self::Ontology => "Ontology, WordNet 3.1 & .q42 Studio",
             Self::Projects => "Projects & Agile Delivery Workspace",
             Self::Rights => "Rights, Consent & Legal Engineering",
             Self::Sanctuary => "Sanctuary Mode & Private Intimacy Vault",
+            Self::Health => "Health, Clinical Risk & Wellfair",
+            Self::Anatomy => "Anatomical Topology & Living-World Atlas",
             Self::Media => "Media Production & Creative 3D Studio",
+            Self::Studio => "Hypermedia 1,186-Morphism & .hmc Studio",
+            Self::Datasets => "Datasets, Tensors & Tabular Cubes",
             Self::Communications => "Inalienable Communications & Domain Mail",
             Self::Settings => "System Governance & Sentinel Watchdog",
+            Self::Devices => "Devices, Sensors & Multi-Device Mesh",
             Self::Vibe => "VibeScript & Live Reactive Canvas",
         }
     }
@@ -68,12 +92,18 @@ impl ManifoldId {
             Self::Research => "Research",
             Self::Social => "Social",
             Self::Knowledge => "Knowledge",
+            Self::Ontology => "Ontology",
             Self::Projects => "Projects",
             Self::Rights => "Rights",
             Self::Sanctuary => "Sanctuary",
+            Self::Health => "Health",
+            Self::Anatomy => "Anatomy",
             Self::Media => "Media",
+            Self::Studio => "Studio",
+            Self::Datasets => "Datasets",
             Self::Communications => "Mail",
             Self::Settings => "Settings",
+            Self::Devices => "Devices",
             Self::Vibe => "Vibe",
         }
     }
@@ -84,12 +114,18 @@ impl ManifoldId {
             Self::Research => "🔬",
             Self::Social => "👥",
             Self::Knowledge => "📚",
+            Self::Ontology => "🕸️",
             Self::Projects => "📋",
             Self::Rights => "⚖️",
             Self::Sanctuary => "🛡️",
+            Self::Health => "🩺",
+            Self::Anatomy => "🫀",
             Self::Media => "🎨",
+            Self::Studio => "🎬",
+            Self::Datasets => "📊",
             Self::Communications => "✉️",
             Self::Settings => "⚙️",
+            Self::Devices => "📱",
             Self::Vibe => "⚡",
         }
     }
@@ -102,6 +138,7 @@ impl ManifoldId {
             }
             Self::Social => "Cooperative ERP, Workstream A deliverable cards, and voting ballots.",
             Self::Knowledge => "W3C Solid Pods, RDF-Star knowledge graphs, and SHACL validation.",
+            Self::Ontology => "WordNet 3.1, OWL/N3/SHACL authoring, and .q42 binary vault compilation.",
             Self::Projects => {
                 "Gantt timeline, agile sprint board, milestone dashboard, and wiki pages."
             }
@@ -109,13 +146,18 @@ impl ManifoldId {
                 "Fiduciary L3 custody, Hohfeldian legal position visualizer, consent ledger."
             }
             Self::Sanctuary => "Zero-telemetry cryptographic vault, local-only offline storage.",
+            Self::Health => "Clinical risk scores, comorbidity analysis, DICOM/HU windows, and Wellfair.",
+            Self::Anatomy => "Cavity SDF containment, radial tissue depth, entheses, and 3D anatomical meshes.",
             Self::Media => {
                 "3D CCF anatomy meshes, EnCodec P64 audio streams, and graphics editing."
             }
+            Self::Studio => "Full 1,186-morphism Hypermedia Studio, .hmc container editor, and 10D preview.",
+            Self::Datasets => "Structured datasets, reactive tensors, QUDT metrology, and tabular cubes.",
             Self::Communications => {
                 "Domain-first inalienable email, CML composer, and WebID publishing."
             }
             Self::Settings => "42MB Sentinel watchdog, local GGUF models, and P2P SDN swarms.",
+            Self::Devices => "Local & paired devices, sensors, WebRTC swarm, and QapSpace horizons.",
             Self::Vibe => "Interactive live VibeScript runtime evaluating reactive visual cells.",
         }
     }
@@ -126,12 +168,18 @@ impl ManifoldId {
             Self::Research => "graph:manifold:research_epistemology_01",
             Self::Social => "graph:manifold:social_governance_01",
             Self::Knowledge => "graph:manifold:knowledge_graphs_01",
+            Self::Ontology => "graph:manifold:ontology_q42_01",
             Self::Projects => "graph:manifold:projects_agile_01",
             Self::Rights => "graph:manifold:rights_consent_01",
             Self::Sanctuary => "graph:manifold:sanctuary_vault_01",
+            Self::Health => "graph:manifold:health_clinical_01",
+            Self::Anatomy => "graph:manifold:anatomy_topology_01",
             Self::Media => "graph:manifold:media_production_01",
+            Self::Studio => "graph:manifold:studio_hypermedia_01",
+            Self::Datasets => "graph:manifold:datasets_tensors_01",
             Self::Communications => "graph:manifold:domain_communications_01",
             Self::Settings => "graph:manifold:system_settings_01",
+            Self::Devices => "graph:manifold:devices_mesh_01",
             Self::Vibe => "graph:manifold:vibe_reactive_01",
         }
     }
@@ -139,7 +187,7 @@ impl ManifoldId {
     /// Default dimension mode.
     pub fn default_dim(self) -> DimMode {
         match self {
-            Self::Media | Self::Knowledge => DimMode::D3,
+            Self::Media | Self::Knowledge | Self::Anatomy | Self::Studio => DimMode::D3,
             Self::Vibe => DimMode::D4,
             _ => DimMode::D2,
         }
@@ -161,7 +209,7 @@ impl ManifoldId {
                 ToolboxId::Rights,
                 ToolboxId::Sdn,
             ],
-            Self::Knowledge => &[
+            Self::Knowledge | Self::Ontology => &[
                 ToolboxId::Office,
                 ToolboxId::Epistemic,
                 ToolboxId::Spatial,
@@ -170,20 +218,27 @@ impl ManifoldId {
             Self::Projects => &[ToolboxId::Erp, ToolboxId::Office, ToolboxId::Communication],
             Self::Rights => &[ToolboxId::Rights, ToolboxId::Epistemic, ToolboxId::Erp],
             Self::Sanctuary => &[ToolboxId::Rights, ToolboxId::Office, ToolboxId::Sdn],
-            Self::Media => &[
+            Self::Health | Self::Anatomy => &[
+                ToolboxId::Health,
+                ToolboxId::Scientific,
+                ToolboxId::Spatial,
+                ToolboxId::Office,
+            ],
+            Self::Media | Self::Studio => &[
                 ToolboxId::Image,
                 ToolboxId::Spatial,
                 ToolboxId::Audio,
                 ToolboxId::Code,
                 ToolboxId::Ai,
             ],
+            Self::Datasets => &[ToolboxId::Sheet, ToolboxId::Scientific, ToolboxId::Code],
             Self::Communications => &[
                 ToolboxId::Mail,
                 ToolboxId::Office,
                 ToolboxId::Communication,
                 ToolboxId::Rights,
             ],
-            Self::Settings => &[
+            Self::Settings | Self::Devices => &[
                 ToolboxId::Rights,
                 ToolboxId::Code,
                 ToolboxId::Sdn,
@@ -229,6 +284,17 @@ pub enum ContainerKind {
     Pdf,
     Vector,
     SemanticInstrument,
+    MorphismRunner,
+    HmcExplorer,
+    Anatomy,
+    Studio,
+    Datasets,
+    Devices,
+    PhotoLayers,
+    VideoTimeline,
+    AudioMixer,
+    SceneOutliner,
+    ModularPanel,
 }
 
 impl ContainerKind {
@@ -263,6 +329,17 @@ impl ContainerKind {
             Self::Pdf => "pdf",
             Self::Vector => "vector",
             Self::SemanticInstrument => "instrument",
+            Self::MorphismRunner => "morphisms",
+            Self::HmcExplorer => "hmc",
+            Self::Anatomy => "anatomy",
+            Self::Studio => "studio",
+            Self::Datasets => "datasets",
+            Self::Devices => "devices",
+            Self::PhotoLayers => "photo_layers",
+            Self::VideoTimeline => "video_timeline",
+            Self::AudioMixer => "audio_mixer",
+            Self::SceneOutliner => "scene_outliner",
+            Self::ModularPanel => "modular_panel",
         }
     }
 
@@ -297,6 +374,17 @@ impl ContainerKind {
             "pdf" => Self::Pdf,
             "vector" => Self::Vector,
             "instrument" => Self::SemanticInstrument,
+            "morphisms" => Self::MorphismRunner,
+            "hmc" => Self::HmcExplorer,
+            "anatomy" => Self::Anatomy,
+            "studio" => Self::Studio,
+            "datasets" => Self::Datasets,
+            "devices" => Self::Devices,
+            "photo_layers" => Self::PhotoLayers,
+            "video_timeline" => Self::VideoTimeline,
+            "audio_mixer" => Self::AudioMixer,
+            "scene_outliner" => Self::SceneOutliner,
+            "modular_panel" => Self::ModularPanel,
             _ => return None,
         })
     }
@@ -332,6 +420,17 @@ impl ContainerKind {
             Self::Pdf => "PDF Preflight & Sign Studio",
             Self::Vector => "Vector & RAW Develop Studio",
             Self::SemanticInstrument => "Semantic Instrument Studio",
+            Self::MorphismRunner => "λ Morphism Runner (1,186)",
+            Self::HmcExplorer => "📦 .hmc Container Explorer",
+            Self::Anatomy => "🫀 Anatomy & Tissue Topology",
+            Self::Studio => "🎬 Hypermedia Studio",
+            Self::Datasets => "📊 Datasets & Tensor Cubes",
+            Self::Devices => "📱 Devices & Multi-Device Mesh",
+            Self::PhotoLayers => "🎨 Photo, Layers & Color Grading",
+            Self::VideoTimeline => "🎞️ NLE Timeline & Transport",
+            Self::AudioMixer => "🎚️ Audio Mixer & Spatial HOA",
+            Self::SceneOutliner => "🧊 3D Scene Outliner & PBR",
+            Self::ModularPanel => "🧩 Modular .pcon Panel",
         }
     }
 
@@ -359,7 +458,18 @@ impl ContainerKind {
             | Self::Deck
             | Self::Pdf
             | Self::Vector
-            | Self::SemanticInstrument => "live",
+            | Self::SemanticInstrument
+            | Self::MorphismRunner
+            | Self::HmcExplorer
+            | Self::Anatomy
+            | Self::Studio
+            | Self::Datasets
+            | Self::Devices
+            | Self::PhotoLayers
+            | Self::VideoTimeline
+            | Self::AudioMixer
+            | Self::SceneOutliner
+            | Self::ModularPanel => "live",
             Self::Subcanvas | Self::Chora => "partial",
             Self::WebRtc | Self::Webview | Self::Portal | Self::Mesh3d => "present",
         }

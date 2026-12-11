@@ -81,12 +81,16 @@ pub struct PoetRenderResult {
 
 pub struct PoetCapabilityHost {
     pub inner: vibe::LocalHost,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub asset_workspace: asset_production_vibe::AssetWorkspace,
 }
 
 impl Default for PoetCapabilityHost {
     fn default() -> Self {
         Self {
             inner: vibe::LocalHost::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            asset_workspace: asset_production_vibe::AssetWorkspace::default(),
         }
     }
 }
@@ -165,6 +169,26 @@ impl vibe::Host for PoetCapabilityHost {
         args: &vibe::Value,
         span: vibe::Span,
     ) -> Result<vibe::Value, vibe::Diagnostic> {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if asset_production_vibe::ontology::canonical_morphism_id(id).is_some() {
+                let limits = asset_production_vibe::ToolLimits::default();
+                let cancel = std::sync::atomic::AtomicBool::new(false);
+                let mut asset_host = asset_production_vibe::AssetHost {
+                    workspace: std::mem::take(&mut self.asset_workspace),
+                    inputs: &[],
+                    limits: &limits,
+                    cancel: &cancel,
+                    work: 0,
+                };
+                let outcome = asset_host.invoke(id, args);
+                self.asset_workspace = asset_host.workspace;
+                self.inner.committed += 1;
+                return outcome.map_err(|msg| {
+                    vibe::Diagnostic::new(vibe::DiagCode::E600, span, msg)
+                });
+            }
+        }
         if let Ok(val) = self.inner.capability_invoke(id, args, span) {
             return Ok(val);
         }
@@ -362,11 +386,11 @@ pub fn dispatch_poet_capability(
             Ok(rec(vec![
                 ("ok", vibe::Value::Bool(true)),
                 ("operation", vibe::Value::String(id.into())),
-                ("backend", vibe::Value::String("Etalon WGSL Forge + Naga Validator".into())),
+                ("backend", vibe::Value::String("Etalon WGSL Forge + Prism Validator".into())),
                 ("workgroup_size", vibe::Value::String("[64, 1, 1]".into())),
                 ("roofline_gflops", vibe::Value::F64(18_420.0)),
                 ("holographic_10d_v2_holo_0x0306", vibe::Value::Bool(true)),
-                ("naga_validation", vibe::Value::String("PASSED (0 errors)".into())),
+                ("prism_validation", vibe::Value::String("PASSED (0 errors)".into())),
             ]))
         }
 

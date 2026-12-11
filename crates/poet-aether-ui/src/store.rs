@@ -172,6 +172,20 @@ impl Workbench {
         }
     }
 
+    /// Spawns a titled container panel onto the HyperCanvas using smart collision-free placement.
+    pub fn spawn_container(&mut self, kind: ContainerKind, title: &str) {
+        self.place(kind);
+        if let Some(last) = self.nodes.last_mut() {
+            if !title.is_empty() {
+                last.title = title.to_string();
+            }
+            if matches!(kind, ContainerKind::MorphismRunner | ContainerKind::HmcExplorer | ContainerKind::Studio | ContainerKind::ModularPanel) {
+                last.width = 560.0;
+                last.height = 440.0;
+            }
+        }
+    }
+
     /// Places a node.
     pub fn place(&mut self, kind: ContainerKind) {
         let n = self.next_id;

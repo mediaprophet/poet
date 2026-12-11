@@ -64,6 +64,27 @@ fn CatalogStudioBay(wb: Signal<Workbench>) -> Element {
                 onclick: move |_| tab.set("synth_modules"),
                 "Synth Modular Containers & Industry Manifolds (.pcon / .pman)"
             }
+            button {
+                r#type: "button",
+                class: if tab() == "morphisms" { "catalog-studio-bay-tab is-active" } else { "catalog-studio-bay-tab" },
+                "aria-selected": "{tab() == \"morphisms\"}",
+                onclick: move |_| tab.set("morphisms"),
+                "λ Morphisms (1,186)"
+            }
+            button {
+                r#type: "button",
+                class: if tab() == "hmc_container" { "catalog-studio-bay-tab is-active" } else { "catalog-studio-bay-tab" },
+                "aria-selected": "{tab() == \"hmc_container\"}",
+                onclick: move |_| tab.set("hmc_container"),
+                "📦 .hmc Container Editor"
+            }
+            button {
+                r#type: "button",
+                class: if tab() == "modular_panels" { "catalog-studio-bay-tab is-active" } else { "catalog-studio-bay-tab" },
+                "aria-selected": "{tab() == \"modular_panels\"}",
+                onclick: move |_| tab.set("modular_panels"),
+                "🧩 Modular DCC Panels (20)"
+            }
         }
         if tab() == "catalog" {
             LexiconBay {}
@@ -75,6 +96,12 @@ fn CatalogStudioBay(wb: Signal<Workbench>) -> Element {
             super::bodies::ontology::ForensicInvestigationStudioBay { wb }
         } else if tab() == "synth_modules" {
             super::synth_modular_containers::SynthModularContainerStudioBay { wb }
+        } else if tab() == "morphisms" {
+            super::morphism_studio::MorphismStudioBay { wb }
+        } else if tab() == "hmc_container" {
+            super::hmc_workspace::HmcWorkspaceStudioBay { wb }
+        } else if tab() == "modular_panels" {
+            super::modular_panel_runtime::ModularPanelGallery { wb }
         } else {
             super::bodies::ontology::VerifiablePdfPrinterStudioBay {}
         }
@@ -161,6 +188,8 @@ pub fn PoetWorkbench() -> Element {
     use_context_provider(|| wb);
     let wm = use_signal(QapSpaceMultiDeviceManager::default);
     use_context_provider(|| wm);
+    let hmc = use_signal(super::hmc_workspace::HmcWorkingCopy::sample);
+    use_context_provider(|| hmc);
     let mut radial = use_signal(RadialState::default);
     #[allow(unused_mut)] // set() only happens under wasm32
     let mut key_listener_started = use_signal(|| false);
@@ -196,6 +225,7 @@ pub fn PoetWorkbench() -> Element {
             },
             oncontextmenu: move |e| {
                 e.prevent_default();
+                e.stop_propagation();
                 let coords = e.data().client_coordinates();
                 radial.set(RadialState {
                     visible: true,
@@ -206,6 +236,27 @@ pub fn PoetWorkbench() -> Element {
             onkeydown: move |e| {
                 let key = e.data().key().to_string();
                 let alt = e.data().modifiers().alt();
+                let ctrl = e.data().modifiers().ctrl() || e.data().modifiers().meta();
+                if ctrl && key.eq_ignore_ascii_case("d") {
+                    let mut s = wb();
+                    if let Some(id) = s.duplicate_selected() {
+                        s.note(format!("Duplicated → {id}"));
+                    }
+                    wb.set(s);
+                    return;
+                }
+                if key == "Escape" {
+                    let mut s = wb();
+                    s.menu = None;
+                    s.wire_source = None;
+                    s.clear_selection();
+                    s.expose = false;
+                    wb.set(s);
+                    let mut rd = radial();
+                    rd.visible = false;
+                    radial.set(rd);
+                    return;
+                }
                 if alt {
                     if key.eq_ignore_ascii_case("o") {
                         let mut s = wb();

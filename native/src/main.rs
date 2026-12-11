@@ -77,6 +77,10 @@ fn print_usage() {
     println!("  poet export-pdf <profile> <out>    Print verifiable %PDF-1.7 + PAdES/QECP dossier (clinical|legal|housing|oversight)");
     println!("  poet synth-container <ind> <out>   Synthesize modular industry container (.pcon.vibe or .pcon.q42.yaml)");
     println!("  poet synth-manifold <ind> <out>    Synthesize modular industry manifold (.pman.vibe)");
+    println!("  poet morphisms [query]             Search all 1,186 Hypermedia & QualiaDB morphisms (84 categories)");
+    println!("  poet hmc-inspect <file.hmc>        Inspect & SHA-256 verify all files inside a .hmc container");
+    println!("  poet hmc-extract <file.hmc> <dir>  Extract all files from a .hmc container for editing");
+    println!("  poet hmc-pack <dir> <out.hmc>      Pack a directory of edited files into a sealed .hmc container");
     println!("  poet repl [--grant <cap>]...       Interactive VibeScript REPL");
     println!("  poet format <file>                 Format a .vibe file");
     println!("  poet lint <file>                   Run static analysis checks on a .vibe file");
@@ -114,6 +118,80 @@ fn main() {
                     syn.gloss
                 );
                 println!("    IRIs: {}", syn.mapped_ontology_iris.join(", "));
+            }
+        }
+        "morphisms" => {
+            let query = args.get(2).map(|s| s.as_str()).unwrap_or("");
+            let (m_count, c_count, q_count) = poet_aether_ui::morphism_studio::morphism_catalog_stats();
+            let hits = poet_aether_ui::morphism_studio::search_morphisms(None, query, 50);
+            println!(
+                "Hypermedia Morphism Catalog: {m_count} morphisms · {c_count} categories · {q_count} NQuin48 triples (showing {} matches for '{query}')",
+                hits.len()
+            );
+            for m in hits {
+                println!("  [{}] {} ({} -> {})", m.category, m.id, m.domain, m.codomain);
+                println!("    {}", m.summary);
+            }
+        }
+        "hmc-inspect" => {
+            let Some(path) = args.get(2) else {
+                eprintln!("Usage: poet hmc-inspect <file.hmc>");
+                process::exit(1);
+            };
+            match poet_aether_ui::hmc_workspace::HmcWorkingCopy::open_from_disk(std::path::Path::new(path)) {
+                Ok(copy) => {
+                    println!("HMC Container: {path} — {}", copy.status);
+                    for e in &copy.entries {
+                        println!(
+                            "  {} {} [kind={}, {} bytes, sha256={}]",
+                            e.icon(),
+                            e.key,
+                            e.kind,
+                            e.bytes.len(),
+                            if e.hash_verified { "OK" } else { "MISMATCH" }
+                        );
+                    }
+                }
+                Err(err) => {
+                    eprintln!("{err}");
+                    process::exit(1);
+                }
+            }
+        }
+        "hmc-extract" => {
+            if args.len() < 4 {
+                eprintln!("Usage: poet hmc-extract <file.hmc> <out-dir>");
+                process::exit(1);
+            }
+            let copy = poet_aether_ui::hmc_workspace::HmcWorkingCopy::open_from_disk(std::path::Path::new(&args[2]))
+                .unwrap_or_else(|e| {
+                    eprintln!("{e}");
+                    process::exit(1);
+                });
+            match copy.extract_all_to_dir(std::path::Path::new(&args[3])) {
+                Ok(n) => println!("Extracted {n} files from {} -> {}", args[2], args[3]),
+                Err(e) => {
+                    eprintln!("{e}");
+                    process::exit(1);
+                }
+            }
+        }
+        "hmc-pack" => {
+            if args.len() < 4 {
+                eprintln!("Usage: poet hmc-pack <in-dir> <out.hmc>");
+                process::exit(1);
+            }
+            let mut copy = poet_aether_ui::hmc_workspace::HmcWorkingCopy::pack_directory(std::path::Path::new(&args[2]))
+                .unwrap_or_else(|e| {
+                    eprintln!("{e}");
+                    process::exit(1);
+                });
+            match copy.save_to_disk(std::path::Path::new(&args[3])) {
+                Ok(bytes) => println!("Packed {} files ({bytes} bytes) -> {}", copy.entries.len(), args[3]),
+                Err(e) => {
+                    eprintln!("{e}");
+                    process::exit(1);
+                }
             }
         }
         "compile-q42" => {

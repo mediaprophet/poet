@@ -90,6 +90,17 @@ pub fn context_profile_for_kind(kind: ContainerKind) -> (ToolboxId, &'static str
         ContainerKind::Pdf => (ToolboxId::Office, "studio", "studio-media", "PDF Preflight & Sign Studio"),
         ContainerKind::Vector => (ToolboxId::Image, "geometry", "geometry-cad", "Vector Bezier & RAW Develop"),
         ContainerKind::SemanticInstrument => (ToolboxId::Epistemic, "logic", "logic-semantics", "Semantic Instrument Definition & SHACL Studio"),
+        ContainerKind::MorphismRunner => (ToolboxId::Code, "studio", "poet", "1,186-Morphism Hypermedia Runner"),
+        ContainerKind::HmcExplorer => (ToolboxId::Office, "studio", "poet", "Hyper-Media-Container (.hmc) Explorer & Editor"),
+        ContainerKind::Anatomy => (ToolboxId::Health, "physics", "clinical-bio", "Anatomical Topology & Tissue Depth"),
+        ContainerKind::Studio => (ToolboxId::Image, "studio", "studio-media", "Hypermedia Production Studio"),
+        ContainerKind::Datasets => (ToolboxId::Sheet, "math", "research-lab", "Structured Datasets & Tensors"),
+        ContainerKind::Devices => (ToolboxId::Sdn, "communication", "poet", "Local & Paired Devices Mesh"),
+        ContainerKind::PhotoLayers => (ToolboxId::Image, "studio", "studio-media", "Photo Layers, Blend Modes & Color Grading"),
+        ContainerKind::VideoTimeline => (ToolboxId::Image, "studio", "studio-media", "NLE Multi-Track Timeline & Transport"),
+        ContainerKind::AudioMixer => (ToolboxId::Audio, "studio", "studio-media", "DAW Channel Strips & Spatial HOA/HRTF"),
+        ContainerKind::SceneOutliner => (ToolboxId::Spatial, "geometry", "geometry-cad", "3D Scene Outliner, KLOD & PBR Material"),
+        ContainerKind::ModularPanel => (ToolboxId::Code, "studio", "poet", "Modular .pcon.json Studio Panel"),
     }
 }
 

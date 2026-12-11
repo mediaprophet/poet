@@ -47,7 +47,7 @@ pub fn ShadersBody() -> Element {
 
     rsx! {
         div { style: "display:grid;gap:8px;padding:8px;",
-            p { style: muted(), "WGSL Forge: Deterministic compute & viewport shader synthesis, Naga validation, Roofline analysis, and Causal Attention WGSL generation." }
+            p { style: muted(), "WGSL Forge: Deterministic compute & viewport shader synthesis, Prism validation, Roofline analysis, and Causal Attention WGSL generation." }
             div { style: "display:flex;gap:8px;flex-wrap:wrap;",
                 button {
                     disabled: busy(),

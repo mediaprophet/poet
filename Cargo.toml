@@ -96,16 +96,41 @@ blitz-dom = { path = "../Aether/vendor/blitz/blitz-dom" }
 blitz-net = { path = "../Aether/vendor/blitz/blitz-net" }
 
 [patch."https://github.com/mediaprophet/etalon.git"]
+prism = { path = "../etalon/prism" }
+prism-types = { path = "../etalon/prism-types" }
 etalon = { path = "../etalon/etalon" }
+etalon-hal = { path = "../etalon/etalon-hal" }
+etalon-core = { path = "../etalon/etalon-core" }
+etalon-types = { path = "../etalon/etalon-types" }
+etalon-sync = { path = "../etalon/etalon-sync" }
+etalon-prism-bridge = { path = "../etalon/etalon-prism-bridge" }
+etalon-diagnostics = { path = "../etalon/crates/etalon-diagnostics" }
+etalon-agent = { path = "../etalon/crates/etalon-agent" }
 etalon-render = { path = "../etalon/crates/etalon-render" }
 etalon-vibe = { path = "../etalon/crates/etalon-vibe" }
 etalon-nquin = { path = "../etalon/crates/etalon-nquin" }
 etalon-resources = { path = "../etalon/crates/etalon-resources" }
 etalon-sense-core = { path = "../etalon/crates/etalon-sense-core" }
 etalon-signal = { path = "../etalon/crates/etalon-signal" }
+etalon-sim = { path = "../etalon/crates/etalon-sim" }
 etalon-tensor = { path = "../etalon/crates/etalon-tensor" }
 etalon-wasm = { path = "../etalon/crates/etalon-wasm" }
 etalon-wgsl-forge = { path = "../etalon/crates/etalon-wgsl-forge" }
+etalon-model = { path = "../etalon/crates/etalon-model" }
+etalon-model-io = { path = "../etalon/crates/etalon-model-io" }
+etalon-inference = { path = "../etalon/crates/etalon-inference" }
+etalon-inference-kernel = { path = "../etalon/crates/etalon-inference-kernel" }
+etalon-inference-contract = { path = "../etalon/crates/etalon-inference-contract" }
+etalon-inference-lab = { path = "../etalon/crates/etalon-inference-lab" }
+
+[patch."https://github.com/mediaprophet/qualiaDB.git"]
+qualia-core-db = { path = "../qualiaDB/crates/qualia-core-db" }
+qualia-app-contract = { path = "../qualiaDB/crates/qualia-app-contract" }
+qualia-audio = { path = "../qualiaDB/crates/qualia-audio" }
+qualia-cooperative-core = { path = "../qualiaDB/crates/qualia-cooperative-core" }
+qualia-inference-kernel = { path = "../qualiaDB/crates/qualia-inference-kernel" }
+vibe = { path = "../qualiaDB/crates/vibe" }
+vibescript-abi = { path = "../qualiaDB/crates/vibescript-abi" }
 
 [patch."https://github.com/mediaprophet/vibe-script.git"]
 vibescript-abi = { path = "../qualiaDB/crates/vibescript-abi" }

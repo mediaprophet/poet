@@ -191,7 +191,7 @@ pub(super) fn build_forge_compute_panel(document: &Document) -> Element {
             ("certify", "Certify Kernel"),
             ("roofline", "Roofline Estimate"),
             ("autotune", "Auto-Tune"),
-            ("validate", "Naga Validate"),
+            ("validate", "Prism Validate"),
         ],
     ))
     .unwrap();

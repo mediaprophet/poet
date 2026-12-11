@@ -9,12 +9,35 @@ use aether::prelude::*;
 #[component]
 /// Aether `ToolChest` component.
 pub fn ToolChest(wb: Signal<Workbench>) -> Element {
+    let mut proficiency = use_signal(|| "getting_started");
     let w = wb();
     let pos = w.dock.id();
     let open = w.open_box;
     let selected_kind = w.selected.as_ref().and_then(|id| w.node(id)).map(|n| n.kind);
     let rec_profile = selected_kind.map(super::mindmap_links::context_profile_for_kind);
     let rec_tb = rec_profile.map(|p| p.0);
+
+    let quick_tools: &[(&str, &str, ContainerKind)] = &[
+        ("📄", "Doc", ContainerKind::Doc),
+        ("📊", "Sheet", ContainerKind::Sheet),
+        ("⚡", "Script", ContainerKind::Code),
+        ("🫀", "Anatomy", ContainerKind::Anatomy),
+        ("🎬", "Studio", ContainerKind::Studio),
+        ("λ", "1,186 Morphisms", ContainerKind::MorphismRunner),
+        ("📦", ".hmc Container", ContainerKind::HmcExplorer),
+        ("🧩", "20 Modular Panels", ContainerKind::ModularPanel),
+        ("🎨", "Photo & Color", ContainerKind::PhotoLayers),
+        ("🎞️", "NLE Timeline", ContainerKind::VideoTimeline),
+        ("🎚️", "Audio Mixer", ContainerKind::AudioMixer),
+        ("🧊", "Scene Outliner", ContainerKind::SceneOutliner),
+        ("🕸️", "Ontology", ContainerKind::Ontology),
+    ];
+
+    let visible_toolboxes: Vec<ToolboxId> = match proficiency() {
+        "getting_started" => ToolboxId::ALL.iter().copied().take(6).collect(),
+        "everyday" => ToolboxId::ALL.iter().copied().take(11).collect(),
+        _ => ToolboxId::ALL.to_vec(),
+    };
 
     rsx! {
         aside { class: "toolbox-dock dock-{pos}", id: "toolbox-dock",
@@ -33,7 +56,38 @@ pub fn ToolChest(wb: Signal<Workbench>) -> Element {
                     }
                 }
             }
-            for tb in ToolboxId::ALL {
+            div { style: "display:flex;gap:2px;flex-wrap:wrap;justify-content:center;padding:2px;",
+                for (id, short_lbl) in [("getting_started", "Start"), ("everyday", "Daily"), ("workshop", "All")] {
+                    button {
+                        key: "{id}",
+                        r#type: "button",
+                        title: "Tool chest density",
+                        style: if proficiency() == id {
+                            "font-size:8px;padding:2px 4px;border-radius:3px;border:1px solid var(--accent-cyan);background:rgba(56,189,248,0.18);color:var(--accent-cyan);cursor:pointer;"
+                        } else {
+                            "font-size:8px;padding:2px 4px;border-radius:3px;border:1px solid rgba(148,163,184,0.2);background:transparent;color:#94a3b8;cursor:pointer;"
+                        },
+                        onclick: move |_| proficiency.set(id),
+                        "{short_lbl}"
+                    }
+                }
+            }
+            for (icon, label, kind) in quick_tools {
+                button {
+                    key: "{label}",
+                    r#type: "button",
+                    class: "toolbox-dock-btn",
+                    title: "Spawn {label} container panel on canvas",
+                    onclick: move |_| {
+                        let mut s = wb();
+                        s.spawn_container(*kind, label);
+                        s.note(format!("Spawned {label} container on canvas"));
+                        wb.set(s);
+                    },
+                    "{icon}"
+                }
+            }
+            for tb in visible_toolboxes {
                 button {
                     class: if open == Some(tb) { "toolbox-dock-btn active" } else if rec_tb == Some(tb) { "toolbox-dock-btn recommended" } else { "toolbox-dock-btn" },
                     style: if rec_tb == Some(tb) && open != Some(tb) { "border:1px solid var(--accent-cyan);box-shadow:0 0 8px rgba(56,189,248,0.5);background:rgba(56,189,248,0.12);" } else { "" },

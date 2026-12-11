@@ -9,6 +9,7 @@ autoexamples = false
 
 [dependencies]
 vibe = { workspace = true }
+qualia-core-db = { path = "../../qualiaDB/crates/qualia-core-db", default-features = false }
 poet-aether-ui = { path = "../crates/poet-aether-ui" }
 aether = { workspace = true, optional = true, features = ["html", "hooks", "macro", "signals"] }
 aether-native = { workspace = true, optional = true }

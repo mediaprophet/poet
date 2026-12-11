@@ -36,16 +36,22 @@ pub fn InspectorPanel(wb: Signal<Workbench>) -> Element {
     if let Some(id) = w.selected_wire.clone() {
         return rsx! { WireInspector { wb, id } };
     }
+    let (m_count, c_count, q_count) = crate::morphism_studio::morphism_catalog_stats();
+    let hmc_count = try_consume_context::<Signal<crate::hmc_workspace::HmcWorkingCopy>>()
+        .map(|h| h().entries.len())
+        .unwrap_or(0);
+    let panel_count = crate::modular_panel_runtime::builtin_modular_panels().len();
     rsx! {
         div { style: "padding:14px;display:grid;gap:8px;",
             h3 { style: "margin:0;font-size:13px;color:var(--accent-cyan);", "Telemetry & Governance DAG" }
             p { style: "margin:0;color:var(--text-secondary);font-size:12px;line-height:1.45;",
-                "Pulse bus · held / not yet — Pulse waits on the local daemon. Graph address: {w.graph_iri}. Containers: {w.nodes.len()} · wires: {w.wires.len()}. Select a container or wire to inspect it."
+                "Graph: {w.graph_iri} · Containers: {w.nodes.len()} · Wires: {w.wires.len()}. Select a container or wire on the canvas to inspect or edit it."
             }
-            div { style: "margin-top:8px;padding:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:6px;font-size:11px;",
+            div { style: "margin-top:4px;padding:8px;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.06);border-radius:6px;font-size:11px;display:grid;gap:3px;",
                 div { style: "color:var(--accent-emerald);", "● 42MB Prolog Sentinel: ENFORCED" }
-                div { style: "color:var(--text-muted);margin-top:4px;", "Zero-Heap Hot-Path: Active" }
-                div { style: "color:var(--text-muted);margin-top:2px;", "Grid: 8px Snap Math" }
+                div { style: "color:var(--accent-cyan);", "● Native AssetHost: {m_count} Morphisms · {c_count} Categories · {q_count} NQuin48" }
+                div { style: "color:#c084fc;", "● Active .hmc Working Copy: {hmc_count} entries · {panel_count} Modular .pcon Panels" }
+                div { style: "color:var(--text-muted);", "Zero-Heap Hot-Path: Active · Grid: 8px Snap" }
             }
             ShedToolboxRunner { target_id: w.active.id().to_string(), wb: Some(wb) }
         }

@@ -12,15 +12,20 @@ pub struct StudioCharacterCard {
     pub depicts_living_natural_person: bool,
     pub qecp_ed25519_verified: bool,
     pub qecp_ml_dsa_87_verified: bool,
+    pub qecp_bundle_fingerprint_hex: Option<String>,
     pub consent_revoked: bool,
 }
 
 impl StudioCharacterCard {
-    pub const fn consent_admitted(&self) -> bool {
+    pub fn consent_admitted(&self) -> bool {
         if !self.depicts_living_natural_person {
             return true;
         }
-        self.qecp_ed25519_verified && self.qecp_ml_dsa_87_verified && !self.consent_revoked
+        let fp_ok = match &self.qecp_bundle_fingerprint_hex {
+            Some(fp) => fp.len() == 64 && fp.bytes().all(|b| b.is_ascii_hexdigit()),
+            None => true,
+        };
+        self.qecp_ed25519_verified && self.qecp_ml_dsa_87_verified && fp_ok && !self.consent_revoked
     }
 }
 
@@ -51,7 +56,9 @@ pub struct BibleVaultPanelState {
 
 impl BibleVaultPanelState {
     pub fn all_records_admitted(&self) -> bool {
-        self.characters.iter().all(StudioCharacterCard::consent_admitted)
+        self.characters
+            .iter()
+            .all(StudioCharacterCard::consent_admitted)
             && self.styles_emf.iter().all(StudioStyleEmfCard::emf_admitted)
     }
 }

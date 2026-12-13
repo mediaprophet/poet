@@ -41,7 +41,9 @@ impl DualScriptEditorState {
                 let idx = scenes.len() + 1;
                 let sid = format!("scene_{idx:02}");
                 let block = preserved.get(&sid).cloned().unwrap_or_else(|| {
-                    format!("camera.rig({{ scene: \"{sid}\", focal_mm: 35.0, pos_xz: [0.5, -2.2] }});")
+                    format!(
+                        "camera.rig({{ scene: \"{sid}\", focal_mm: 35.0, pos_xz: [0.5, -2.2] }});"
+                    )
                 });
                 scenes.push(StudioSceneBlock {
                     scene_id: sid,
@@ -55,7 +57,10 @@ impl DualScriptEditorState {
                 if let Some(inner) = rest.strip_suffix("*/") {
                     let parts: Vec<&str> = inner.trim().split(',').collect();
                     if parts.len() == 2 {
-                        if let (Ok(x), Ok(z)) = (parts[0].trim().parse::<f64>(), parts[1].trim().parse::<f64>()) {
+                        if let (Ok(x), Ok(z)) = (
+                            parts[0].trim().parse::<f64>(),
+                            parts[1].trim().parse::<f64>(),
+                        ) {
                             if let Some(sc) = scenes.last_mut() {
                                 sc.camera_xz = [x, z];
                             }
@@ -106,6 +111,66 @@ impl DualScriptEditorState {
             violating_scene_id: bad_scene,
         }
     }
+
+    /// Reverse `.vibe` -> `Fountain` AST synchronization: propagates updated `.vibe` camera
+    /// stage-blocking (`pos_xz`) back into Fountain `/* synth:camera_xz=... */` notes without
+    /// clobbering existing screenplay dialogue or scene headings.
+    pub fn from_vibe_to_fountain(vibe_text: &str, existing_fountain_text: &str) -> Self {
+        let blocks = extract_vibe_blocking_blocks(vibe_text);
+        let mut rebuilt_fountain = String::new();
+        let mut scene_idx = 0usize;
+
+        if existing_fountain_text.trim().is_empty() {
+            for (sid, body) in &blocks {
+                scene_idx += 1;
+                let xz = parse_pos_xz_from_vibe(body).unwrap_or([0.5, -2.2]);
+                rebuilt_fountain.push_str(&format!(
+                    "EXT. SCENE {scene_idx:02} ({sid}) - DAY\n/* synth:camera_xz={:.2},{:.2} */\n\n",
+                    xz[0], xz[1]
+                ));
+            }
+        } else {
+            let mut pending_cam_note: Option<[f64; 2]> = None;
+            for raw in existing_fountain_text.lines() {
+                let t = raw.trim();
+                let up = t.to_ascii_uppercase();
+                if up.starts_with("INT.") || up.starts_with("EXT.") || up.starts_with("INT/EXT.") {
+                    scene_idx += 1;
+                    let sid = format!("scene_{scene_idx:02}");
+                    pending_cam_note = blocks.get(&sid).and_then(|b| parse_pos_xz_from_vibe(b));
+                    rebuilt_fountain.push_str(raw);
+                    rebuilt_fountain.push('\n');
+                    if let Some(xz) = pending_cam_note {
+                        rebuilt_fountain.push_str(&format!(
+                            "/* synth:camera_xz={:.2},{:.2} */\n",
+                            xz[0], xz[1]
+                        ));
+                    }
+                } else if t.starts_with("/* synth:camera_xz=") && pending_cam_note.take().is_some()
+                {
+                    // Replaced by updated camera_xz note emitted right after heading.
+                    continue;
+                } else {
+                    rebuilt_fountain.push_str(raw);
+                    rebuilt_fountain.push('\n');
+                }
+            }
+        }
+        Self::from_fountain_and_vibe(&rebuilt_fountain, vibe_text)
+    }
+}
+
+fn parse_pos_xz_from_vibe(block: &str) -> Option<[f64; 2]> {
+    let marker = "pos_xz:";
+    let idx = block.find(marker)?;
+    let after = &block[idx + marker.len()..];
+    let open = after.find('[')?;
+    let close = after[open + 1..].find(']')?;
+    let inner = &after[open + 1..open + 1 + close];
+    let mut parts = inner.split(',');
+    let x = parts.next()?.trim().parse::<f64>().ok()?;
+    let z = parts.next()?.trim().parse::<f64>().ok()?;
+    Some([x, z])
 }
 
 fn extract_vibe_blocking_blocks(vibe_src: &str) -> BTreeMap<String, String> {

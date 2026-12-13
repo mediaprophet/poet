@@ -16,8 +16,9 @@ too_many_arguments = "allow"
 type_complexity = "allow"
 
 [dependencies]
-poet-geometry = { package = "drafting-geometry", git = "https://github.com/mediaprophet/hypermedia-production.git", branch = "0.0.40.8.1" }
-profile-authoring = { git = "https://github.com/mediaprophet/hypermedia-production.git", branch = "0.0.40.8.1" }
-qualia-core-db = { git = "https://github.com/mediaprophet/qualiaDB.git", branch = "0.0.40.12-etalon-migration", default-features = false, features = ["profile_target_1024", "zk-culling", "gpu-runtime", "gpu-native-portable", "gpu-native-dx12", "wgsl-forge", "privacy-he", "sanctuary-crypto"] }
+poet-geometry = { package = "drafting-geometry", path = "../../../hypermedia-production/crates/drafting-geometry" }
+profile-authoring = { path = "../../../hypermedia-production/crates/profile-authoring" }
+qualia-core-db = { path = "../../../qualiaDB/crates/qualia-core-db", default-features = false, features = ["profile_target_1024", "zk-culling", "gpu-runtime", "gpu-native-portable", "gpu-native-dx12", "wgsl-forge", "privacy-he", "sanctuary-crypto"] }
 
-terrain-brushes = { git = "https://github.com/mediaprophet/hypermedia-production.git", branch = "0.0.40.8.1" }
+terrain-brushes = { path = "../../../hypermedia-production/crates/terrain-brushes" }
+

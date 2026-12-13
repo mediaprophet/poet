@@ -34,6 +34,7 @@ mod radial_menu;
 pub mod semantic_instruments;
 mod stage;
 pub mod store;
+pub mod story_studio;
 mod styles;
 pub mod synth_modular_containers;
 pub mod telemetry_drawer;

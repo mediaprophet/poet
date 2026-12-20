@@ -272,6 +272,17 @@ impl EpistemicDiagnosticsState {
     pub fn evaluate(&self, matter64: &Matter64Record) -> AssistiveDiagnosticsReport {
         evaluate_assistive_diagnostics(self, matter64)
     }
+
+    /// Evaluates diagnostics synced live with Look-Dev Studio's `MaterialDagParams`
+    /// (`matter64` constitutive/LWIR fields and `solar_band_absorptance`).
+    pub fn evaluate_with_material_dag(
+        &self,
+        material_dag: &crate::lookdev_studio::MaterialDagParams,
+    ) -> AssistiveDiagnosticsReport {
+        let mut synced = self.clone();
+        synced.solar_band_absorptance = material_dag.solar_band_absorptance;
+        evaluate_assistive_diagnostics(&synced, &material_dag.matter64)
+    }
 }
 
 /// Runs deterministic fail-closed checks matching `WP-SOTA-13B` and `WP-SOTA-12B`.

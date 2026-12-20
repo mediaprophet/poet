@@ -20,10 +20,9 @@ pub fn CommonsMaturityBadgePill() -> Element {
 
     let d = diag();
     let ld = lookdev();
-    let report = d.evaluate(&ld.material_dag.matter64);
+    let report = d.evaluate_with_material_dag(&ld.material_dag);
     let tier = report.effective_tier;
-    let color = tier.accent_color();
-    let conf_pct = (d.epistemic_confidence.clamp(0.0, 1.0) * 100.0).round() as u32;
+    let spec = d.to_aether_maturity_badge(&report);
     let paydown = d.source_whisper.paydown_status.status_label();
 
     rsx! {
@@ -32,18 +31,13 @@ pub fn CommonsMaturityBadgePill() -> Element {
             "data-maturity-tier": "{tier.code()}",
             "data-gate-passed": "{report.gate_passed}",
             style: "display:inline-flex;align-items:center;gap:6px;",
-            button {
-                r#type: "button",
-                title: "Toggle Source Whisper (oa:Annotation -> .q42 provenance & PC-PAYDOWN-1.0 status)",
-                style: "display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:10px;cursor:pointer;border:1px solid {color};background:rgba(15,23,42,0.72);color:{color};",
-                onclick: move |_| {
+            CommonsMaturityPill {
+                spec,
+                on_toggle_source_whisper: move |_| {
                     let mut next = diag();
                     next.toggle_source_whisper();
                     diag.set(next);
                 },
-                span { style: "font-weight:700;", "{tier.label()}" }
-                span { style: "color:#cbd5e1;", "· {conf_pct}% conf" }
-                span { style: "color:#94a3b8;", if d.source_whisper_open { "▾ Source Whisper" } else { "▸ Source Whisper" } }
             }
             span {
                 style: "font-size:9px;color:#94a3b8;font-family:var(--font-mono);",
@@ -114,7 +108,7 @@ pub fn AssistiveDiagnosticsPanel(wb: Signal<Workbench>) -> Element {
 
     let d = diag();
     let ld = lookdev();
-    let report = d.evaluate(&ld.material_dag.matter64);
+    let report = d.evaluate_with_material_dag(&ld.material_dag);
 
     rsx! {
         div {

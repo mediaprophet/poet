@@ -307,3 +307,123 @@ fn nomenclature_hygiene_zero_legacy_3d_or_forbidden_terms_in_poet_ui() {
     }
     assert!(checked_files >= 40, "expected to audit all poet-aether-ui Rust files");
 }
+
+#[test]
+fn matter64_preset_switch_syncs_solar_absorptance_and_lwir_emissivity_into_diagnostics() {
+    let mut ld = LookDevState::default();
+    let diag = EpistemicDiagnosticsState::default();
+
+    ld.apply_matter64_preset(Matter64Preset::CarbonBlackPanel);
+    let black_report = diag.evaluate_with_material_dag(&ld.material_dag);
+    assert!(black_report.gate_passed);
+    let black_alpha = black_report
+        .m64_range_helpers
+        .iter()
+        .find(|r| r.symbol == "alpha_solar")
+        .expect("alpha_solar row")
+        .current_value;
+    let black_eps = black_report
+        .m64_range_helpers
+        .iter()
+        .find(|r| r.symbol == "eps_lwir")
+        .expect("eps_lwir row")
+        .current_value;
+    assert!((black_alpha - 0.95).abs() < 1e-6);
+    assert!((black_eps - 0.95).abs() < 1e-6);
+
+    ld.apply_matter64_preset(Matter64Preset::TitaniumWhitePanel);
+    let white_report = diag.evaluate_with_material_dag(&ld.material_dag);
+    assert!(white_report.gate_passed);
+    let white_alpha = white_report
+        .m64_range_helpers
+        .iter()
+        .find(|r| r.symbol == "alpha_solar")
+        .expect("alpha_solar row")
+        .current_value;
+    let white_eps = white_report
+        .m64_range_helpers
+        .iter()
+        .find(|r| r.symbol == "eps_lwir")
+        .expect("eps_lwir row")
+        .current_value;
+    assert!((white_alpha - 0.18).abs() < 1e-6);
+    assert!((white_eps - 0.93).abs() < 1e-6);
+}
+
+#[test]
+fn poet_aether_hospitality_bridge_roundtrips_with_zero_divergence() {
+    use crate::aether_hospitality_bridge::to_aether_lookdev_revision;
+    use aether::hospitality_components::{
+        fauna_sensorium_label, format_micro_scale_label, hardware_tier_label,
+    };
+    use aether::hospitality_lens::{
+        CommonsMaturityLevel, FaunaSensoriumTag, HardwareTierPreviewTag, PresentationLensKind,
+        validate_maturity_admission,
+    };
+
+    for lens in ActivePresentationLens::ALL {
+        let aether_lens: PresentationLensKind = lens.to_aether_lens();
+        assert_eq!(ActivePresentationLens::from(aether_lens), lens);
+        assert_eq!(aether_lens.ontology_iri(), lens.ontology_iri());
+        assert_eq!(aether_lens.label(), lens.label());
+    }
+
+    for tier in CommonsMaturityTier::ALL {
+        let aether_lvl: CommonsMaturityLevel = tier.into();
+        assert_eq!(CommonsMaturityTier::from(aether_lvl), tier);
+        assert_eq!(aether_lvl.tag(), tier.code());
+        assert_eq!(aether_lvl.ontology_iri(), tier.ontology_iri());
+    }
+
+    for hw in HardwareTierPreview::ALL {
+        let tag: HardwareTierPreviewTag = hw.into();
+        assert_eq!(HardwareTierPreview::from(tag), hw);
+        assert_eq!(tag.tag(), hw.id());
+        assert_eq!(hardware_tier_label(tag), hw.label());
+    }
+
+    for sensorium in FaunaSensoriumProfile::ALL {
+        let tag: FaunaSensoriumTag = sensorium.into();
+        assert_eq!(FaunaSensoriumProfile::from(tag), sensorium);
+        assert_eq!(tag.tag(), sensorium.id());
+        assert!(!fauna_sensorium_label(tag).is_empty());
+    }
+
+    let mut ld = LookDevState::default();
+    ld.set_hardware_tier(HardwareTierPreview::H6MultiDisplay);
+    ld.set_fauna_sensorium(FaunaSensoriumProfile::PollinatorAvianUv300_400nm);
+    ld.set_assistive_cross_spectrum(true);
+
+    let mut lens_state = LensHospitalityState::default();
+    lens_state.set_micro_scale_log10(AssistiveMicroLensState::PRESET_MICRO_ORGANISM_LOG10);
+    let tokens = lens_state.hospitality.to_aether_tokens();
+    assert!(tokens.validate().is_ok());
+
+    let rev = to_aether_lookdev_revision(&ld, &lens_state);
+    assert!(!rev.requires_rebuild);
+    assert_eq!(rev.revision, ld.live_revision);
+    assert_eq!(rev.hardware_tier, HardwareTierPreviewTag::H6MultiDisplay);
+    assert_eq!(rev.fauna_sensorium, FaunaSensoriumTag::PollinatorAvianUv300_400nm);
+    assert!(rev.assistive_cross_spectrum_overlay);
+    assert_eq!(format_micro_scale_label(rev.micro_scale), "1.0 mm");
+    assert_eq!(rev.micro_scale.meronymy_relation(), "hostsMicroOrganism");
+
+    let diag = EpistemicDiagnosticsState::default();
+    let report = diag.evaluate_with_material_dag(&ld.material_dag);
+    let badge = diag.to_aether_maturity_badge(&report);
+    assert_eq!(badge.tag, "M2");
+    assert_eq!(badge.confidence_pct, 92);
+    assert!(validate_maturity_admission(
+        badge.level,
+        diag.attested_solely_by_probabilistic_agent,
+        diag.uses_legacy_hex_color_fallback
+    )
+    .is_ok());
+
+    let sw_token = diag.to_aether_source_whisper().expect("valid SourceWhisperToken");
+    assert!(!sw_token.open);
+    assert!(sw_token.validate().is_ok());
+    assert!(sw_token.paydown.free_for_natural_persons);
+    assert!(sw_token.paydown.perpetual_fees_prohibited);
+}
+

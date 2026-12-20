@@ -4,6 +4,7 @@
 
 use aether::prelude::*;
 
+pub mod aether_hospitality_bridge;
 pub mod anchor_authoring;
 pub mod bodies;
 pub mod call_trust_hud;

@@ -76,8 +76,8 @@ impl ManifoldId {
             Self::Sanctuary => "Sanctuary Mode & Private Intimacy Vault",
             Self::Health => "Health, Clinical Risk & Wellfair",
             Self::Anatomy => "Anatomical Topology & Living-World Atlas",
-            Self::Media => "Media Production & Creative 3D Studio",
-            Self::Studio => "Hypermedia 1,186-Morphism & .hmc Studio",
+            Self::Media => "Media Production & Spatial Place-Synthesis Studio",
+            Self::Studio => "Hypermedia 1,186-Morphism & Chronicle (.hmc) Studio",
             Self::Datasets => "Datasets, Tensors & Tabular Cubes",
             Self::Communications => "Inalienable Communications & Domain Mail",
             Self::Settings => "System Governance & Sentinel Watchdog",
@@ -147,11 +147,11 @@ impl ManifoldId {
             }
             Self::Sanctuary => "Zero-telemetry cryptographic vault, local-only offline storage.",
             Self::Health => "Clinical risk scores, comorbidity analysis, DICOM/HU windows, and Wellfair.",
-            Self::Anatomy => "Cavity SDF containment, radial tissue depth, entheses, and 3D anatomical meshes.",
+            Self::Anatomy => "Cavity SDF containment, radial tissue depth, entheses, and anatomical Characterized Forms.",
             Self::Media => {
-                "3D CCF anatomy meshes, EnCodec P64 audio streams, and graphics editing."
+                "CCF anatomical Characterized Forms, EnCodec P64 audio streams, and Place-Synthesis."
             }
-            Self::Studio => "Full 1,186-morphism Hypermedia Studio, .hmc container editor, and 10D preview.",
+            Self::Studio => "Full 1,186-morphism Hypermedia Studio, Chronicle (.hmc) editor, and Spatial Lens preview.",
             Self::Datasets => "Structured datasets, reactive tensors, QUDT metrology, and tabular cubes.",
             Self::Communications => {
                 "Domain-first inalienable email, CML composer, and WebID publishing."
@@ -404,7 +404,7 @@ impl ContainerKind {
             Self::Sheet => "Spreadsheet",
             Self::Portal => "Portal",
             Self::Media => "Media Studio",
-            Self::Mesh3d => "3D Anatomy Mesh",
+            Self::Mesh3d => "Anatomical Characterized Form",
             Self::Mail => "Inalienable Mail",
             Self::Chora => "Chora Dialectical",
             Self::ErpKanban => "Cooperative Kanban",
@@ -421,15 +421,15 @@ impl ContainerKind {
             Self::Vector => "Vector & RAW Develop Studio",
             Self::SemanticInstrument => "Semantic Instrument Studio",
             Self::MorphismRunner => "λ Morphism Runner (1,186)",
-            Self::HmcExplorer => "📦 .hmc Container Explorer",
+            Self::HmcExplorer => "📦 Chronicle (.hmc) Explorer",
             Self::Anatomy => "🫀 Anatomy & Tissue Topology",
-            Self::Studio => "🎬 Hypermedia Studio",
+            Self::Studio => "🎬 Hypermedia Place-Synthesis Studio",
             Self::Datasets => "📊 Datasets & Tensor Cubes",
             Self::Devices => "📱 Devices & Multi-Device Mesh",
             Self::PhotoLayers => "🎨 Photo, Layers & Color Grading",
-            Self::VideoTimeline => "🎞️ NLE Timeline & Transport",
+            Self::VideoTimeline => "🎞️ NLE Weave Timeline & Transport",
             Self::AudioMixer => "🎚️ Audio Mixer & Spatial HOA",
-            Self::SceneOutliner => "🧊 3D Scene Outliner & PBR",
+            Self::SceneOutliner => "🧊 Characterized Place Outliner & MAT5",
             Self::ModularPanel => "🧩 Modular .pcon Panel",
         }
     }
@@ -542,7 +542,7 @@ impl ToolboxId {
             Self::Office => "Word Processor & CML Authoring",
             Self::Image => "Graphics, Vector Drawing & Image",
             Self::Sheet => "Spreadsheets & Vibe Formulas",
-            Self::Spatial => "3D Kinematics & CCF Anatomy",
+            Self::Spatial => "Spatial Kinematics & CCF Anatomy",
             Self::Audio => "Audio, Triad Synth & Speech",
             Self::Code => "VibeScript IDE & Shader Forge",
             Self::Erp => "Cooperative ERP & Workstream",

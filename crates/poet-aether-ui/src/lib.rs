@@ -12,6 +12,8 @@ mod chrome;
 mod containers;
 pub mod dcc_panels;
 pub mod engine;
+pub mod epistemic_diagnostics;
+pub mod epistemic_diagnostics_view;
 pub mod etalon_bridge;
 pub mod evidentiary_cold_archiver_qar;
 mod gpu_frame;
@@ -22,8 +24,12 @@ mod inspector;
 pub mod instrument_bay;
 pub mod investigation_link_analysis;
 pub mod kinds;
+pub mod lens_hospitality;
 pub mod lexicon_bay;
 pub mod lexicon_catalog;
+pub mod lookdev_presets;
+pub mod lookdev_studio;
+pub mod lookdev_studio_view;
 mod manifolds;
 pub mod mindmap_links;
 pub mod modular_panel_runtime;
@@ -32,6 +38,8 @@ pub mod qap_container_v1;
 pub mod qap_space_multi_device_wm;
 mod radial_menu;
 pub mod semantic_instruments;
+#[cfg(test)]
+mod sota18_tests;
 mod stage;
 pub mod store;
 pub mod story_studio;
@@ -47,8 +55,20 @@ pub mod wordnet_q42_ontology;
 mod workbench;
 pub mod xyzd_gizmo;
 
+pub use epistemic_diagnostics::{
+    AssistiveDiagnosticsReport, CommonsMaturityTier, DiagnosticFinding, DiagnosticSeverity,
+    EpistemicDiagnosticsState, PcPaydownStatus, SourceWhisperRecord, SpectralConservationSample,
+};
 pub use icons::IconBadge;
 pub use kinds::{ContainerKind, ManifoldId, ToolboxId};
+pub use lens_hospitality::{
+    ActivePresentationLens, AssistiveMicroLensState, HospitalityPolicy, HospitalityProfile,
+    LensHospitalityState, PresentationLensSwitcherBar,
+};
+pub use lookdev_studio::{
+    CameraLensParams, DisplayRigTopology, FaunaSensoriumProfile, GradingLutPreset,
+    HardwareTierPreview, LookDevState, LookDevTonemapper, MaterialDagParams, Matter64Preset,
+};
 pub use radial_menu::{RadialActionRing, RadialState};
 pub use workbench::PoetWorkbench;
 pub use xyzd_gizmo::{GizmoMode, XyzdGizmo};

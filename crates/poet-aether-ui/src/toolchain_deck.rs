@@ -83,7 +83,7 @@ const DOC_CASES: &[SocketCaseSpec] = &[
 ];
 
 const MESH_KINEMATICS: &[SocketTool] = &[
-    SocketTool { id: "3d-view", label: "🧊 3D View", tip: "Switch Stage to 3D Volumetric Mode", primary: false, action: DeckAction::SetDim3D },
+    SocketTool { id: "3d-view", label: "🧊 Spatial Lens", tip: "Switch Stage to Spatial Lens (Volumetric Orbit)", primary: false, action: DeckAction::SetDim3D },
     SocketTool { id: "pose", label: "🦴 Rig / Pose", tip: "Inspect Kinematic Bone Hierarchy", primary: false, action: DeckAction::Receipt("🦴 10D Kinematics: Kinematic bone hierarchy active (24 DOF)") },
     SocketTool { id: "p64", label: "📐 P64 Weights", tip: "Bind P64 Tensor Weights to Articulation", primary: false, action: DeckAction::Receipt("📐 10D Kinematics: P64 tensor weights bound to articulation") },
     SocketTool { id: "nerf", label: "☁️ NeRF / Mesh", tip: "Toggle Volumetric Splat vs Polygon Mesh", primary: false, action: DeckAction::Receipt("☁️ 10D Kinematics: Toggled Gaussian Splat / Polygon Mesh view") },
@@ -95,12 +95,12 @@ const MESH_TIMELINE: &[SocketTool] = &[
 ];
 const MESH_HOOKS: &[SocketTool] = &[
     SocketTool { id: "hook", label: "⚡ Event Hook", tip: "Attach VibeScript Trigger on Collision/Click", primary: false, action: DeckAction::EvalVibe("let trigger = \"on_collision\"; trigger", "⚡ Attached VibeScript collision trigger hook") },
-    SocketTool { id: "seal10d", label: "🔏 Seal .10d", tip: "Sign & Export 10D Asset with Creator DID", primary: true, action: DeckAction::Receipt("🔏 Event Hooks & DID: Signed .10d asset with Creator DID") },
-    SocketTool { id: "royalty", label: "⚖️ License Gate", tip: "Configure Micro-Commons Usage Terms", primary: false, action: DeckAction::Receipt("⚖️ License Gate: Bilateral Micro-Commons usage terms bound") },
+    SocketTool { id: "seal10d", label: "🔏 Seal .10d", tip: "Sign & Export Characterized Form (.10d) with Creator DID", primary: true, action: DeckAction::Receipt("🔏 Event Hooks & DID: Signed Characterized Form (.10d) with Creator DID") },
+    SocketTool { id: "royalty", label: "⚖️ License Gate", tip: "Configure PC-PAYDOWN-1.0 Permissive Commons Terms", primary: false, action: DeckAction::Receipt("⚖️ License Gate: PC-PAYDOWN-1.0 Permissive Commons terms bound") },
 ];
 const MESH_CASES: &[SocketCaseSpec] = &[
     SocketCaseSpec { id: "kinematics", icon: "📐", label: "10D Kinematics", tools: MESH_KINEMATICS },
-    SocketCaseSpec { id: "timeline", icon: "⏱️", label: "Timeline", tools: MESH_TIMELINE },
+    SocketCaseSpec { id: "timeline", icon: "⏱️", label: "Weave Timeline", tools: MESH_TIMELINE },
     SocketCaseSpec { id: "hooks", icon: "⚡", label: "Event Hooks & DID", tools: MESH_HOOKS },
 ];
 
@@ -111,7 +111,7 @@ const SHEET_FORMULA: &[SocketTool] = &[
 ];
 const SHEET_P64: &[SocketTool] = &[
     SocketTool { id: "norm", label: "📏 L2 Normalize", tip: "Normalize Selected Tensor Slice", primary: false, action: DeckAction::Receipt("📏 P64 Latents: L2-normalized active tensor slice") },
-    SocketTool { id: "pca", label: "🎯 Project 3D", tip: "Project High-Dim Cells to 3D Stage", primary: false, action: DeckAction::SetDim3D },
+    SocketTool { id: "pca", label: "🎯 Spatial Project", tip: "Project High-Dim Cells to Spatial Lens", primary: false, action: DeckAction::SetDim3D },
     SocketTool { id: "export-parquet", label: "📦 Apache Arrow", tip: "Zero-Copy Export to Arrow/Parquet", primary: true, action: DeckAction::Receipt("📦 P64 Latents: Zero-copy Arrow/Parquet stream exported") },
 ];
 const SHEET_CASES: &[SocketCaseSpec] = &[
@@ -151,8 +151,8 @@ const CODE_CASES: &[SocketCaseSpec] = &[
 const MAP_LAYERS: &[SocketTool] = &[
     SocketTool { id: "h3", label: "⬢ H3 Hex Grid", tip: "Toggle Uber H3 Spatial Index Overlay", primary: false, action: DeckAction::Receipt("⬢ GIS Layers: Uber H3 resolution-9 hex index overlay active") },
     SocketTool { id: "catchment", label: "💧 Catchment", tip: "Hydrological Flow & Watershed Layer", primary: false, action: DeckAction::Receipt("💧 GIS Layers: Hydrological watershed flow vectors projected") },
-    SocketTool { id: "lidar", label: "🏔️ DEM / LiDAR", tip: "3D Terrain Elevation Extrusion", primary: false, action: DeckAction::SetDim3D },
-    SocketTool { id: " geofence", label: "🚧 Geofence", tip: "Draw Jurisdiction / Sovereign Boundary", primary: true, action: DeckAction::Receipt("🚧 GIS Layers: Jurisdictional geofence polygon committed") },
+    SocketTool { id: "lidar", label: "🏔️ DEM / LiDAR", tip: "Spatial Terrain Elevation Extrusion", primary: false, action: DeckAction::SetDim3D },
+    SocketTool { id: " geofence", label: "🚧 Geofence", tip: "Draw Jurisdictional / Fiduciary Boundary", primary: true, action: DeckAction::Receipt("🚧 GIS Layers: Jurisdictional geofence polygon committed") },
 ];
 const MAP_TIMELINE: &[SocketTool] = &[
     SocketTool { id: "replay", label: "⏪ 4D Replay", tip: "Scrub Spatiotemporal Incident Trace", primary: false, action: DeckAction::Receipt("⏪ Incident & Timeline: Scrubbing 4D spatiotemporal trace") },
@@ -270,7 +270,7 @@ fn dispatch_tool(mut wb: Signal<Workbench>, tool: SocketTool) {
         }
         DeckAction::SetDim3D => {
             s.dim = DimMode::D3;
-            s.note("🧊 Switched stage to 3D Volumetric Mode (XYZD)");
+            s.note("🧊 Switched stage to Spatial Lens (XYZD)");
         }
         DeckAction::EvalVibe(src, msg) => {
             s.note(msg);

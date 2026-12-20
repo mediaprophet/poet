@@ -145,9 +145,9 @@ pub fn TopMenubar(wb: Signal<Workbench>) -> Element {
                     }
                 }
                 Menu { name: "view", label: "View", open, wb,
-                    div { class: "dropdown-item", onclick: move |_| set_dim(wb, DimMode::D2), span { "2D Flat Canvas" } }
-                    div { class: "dropdown-item", onclick: move |_| set_dim(wb, DimMode::D3), span { "3D Perspective Orbit" } }
-                    div { class: "dropdown-item", onclick: move |_| set_dim(wb, DimMode::D4), span { "4D Spatiotemporal Plane" } }
+                    div { class: "dropdown-item", onclick: move |_| set_dim(wb, DimMode::D2), span { "Page / Flat Canvas (2D)" } }
+                    div { class: "dropdown-item", onclick: move |_| set_dim(wb, DimMode::D3), span { "Spatial Lens (Perspective Orbit)" } }
+                    div { class: "dropdown-item", onclick: move |_| set_dim(wb, DimMode::D4), span { "4D Spatiotemporal Weave" } }
                 }
                 Menu { name: "insert", label: "Insert", open, wb,
                     for ind in crate::synth_modular_containers::IndustryDomainProfile::ALL {
@@ -376,11 +376,12 @@ pub fn ControlBar(wb: Signal<Workbench>) -> Element {
                         class: if w.dim == dim { "dim-btn active" } else { "dim-btn" },
                         onclick: move |_| { let mut st = wb(); st.dim = dim; wb.set(st); },
                         if dim == DimMode::D2 { "2D" }
-                        else if dim == DimMode::D3 { "3D Orbit" }
-                        else { "4D Time" }
+                        else if dim == DimMode::D3 { "Spatial Lens" }
+                        else { "4D Weave" }
                     }
                 }
             }
+            super::lens_hospitality::PresentationLensSwitcherBar { wb }
             div { class: "datetime-span-ribbon",
                 span { class: "datetime-badge", "08-15 00:00" }
                 div { class: "time-slider-container",
@@ -514,6 +515,7 @@ pub fn StatusBar(wb: Signal<Workbench>) -> Element {
         footer { class: "bottom-statusbar",
             div { style: "display:flex;gap:16px;align-items:center;flex-wrap:wrap;",
                 NativeDaemonChip {}
+                super::epistemic_diagnostics_view::CommonsMaturityBadgePill {}
                 span { strong { "Graph:" } " " NativeGraphHint {} }
                 span { strong { "Active Node:" } " " span { style: "color:var(--accent-cyan);", "{node}" } }
                 span { strong { "Strata:" } " " span { style: "color:var(--accent-emerald);", "{strata}" } }

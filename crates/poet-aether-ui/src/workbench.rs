@@ -85,6 +85,20 @@ fn CatalogStudioBay(wb: Signal<Workbench>) -> Element {
                 onclick: move |_| tab.set("modular_panels"),
                 "🧩 Modular DCC Panels (20)"
             }
+            button {
+                r#type: "button",
+                class: if tab() == "lookdev_studio" { "catalog-studio-bay-tab is-active" } else { "catalog-studio-bay-tab" },
+                "aria-selected": "{tab() == \"lookdev_studio\"}",
+                onclick: move |_| tab.set("lookdev_studio"),
+                "🎨 Live Look-Dev & Tier Emulator"
+            }
+            button {
+                r#type: "button",
+                class: if tab() == "epistemic_diagnostics" { "catalog-studio-bay-tab is-active" } else { "catalog-studio-bay-tab" },
+                "aria-selected": "{tab() == \"epistemic_diagnostics\"}",
+                onclick: move |_| tab.set("epistemic_diagnostics"),
+                "🛡️ M0-M3 Diagnostics & Source Whisper"
+            }
         }
         if tab() == "catalog" {
             LexiconBay {}
@@ -102,6 +116,10 @@ fn CatalogStudioBay(wb: Signal<Workbench>) -> Element {
             super::hmc_workspace::HmcWorkspaceStudioBay { wb }
         } else if tab() == "modular_panels" {
             super::modular_panel_runtime::ModularPanelGallery { wb }
+        } else if tab() == "lookdev_studio" {
+            super::lookdev_studio_view::LookDevStudioPanel { wb }
+        } else if tab() == "epistemic_diagnostics" {
+            super::epistemic_diagnostics_view::AssistiveDiagnosticsPanel { wb }
         } else {
             super::bodies::ontology::VerifiablePdfPrinterStudioBay {}
         }
@@ -190,6 +208,12 @@ pub fn PoetWorkbench() -> Element {
     use_context_provider(|| wm);
     let hmc = use_signal(super::hmc_workspace::HmcWorkingCopy::sample);
     use_context_provider(|| hmc);
+    let lookdev = use_signal(super::lookdev_studio::LookDevState::default);
+    use_context_provider(|| lookdev);
+    let lens_hospitality = use_signal(super::lens_hospitality::LensHospitalityState::default);
+    use_context_provider(|| lens_hospitality);
+    let epistemic_diag = use_signal(super::epistemic_diagnostics::EpistemicDiagnosticsState::default);
+    use_context_provider(|| epistemic_diag);
     let mut radial = use_signal(RadialState::default);
     #[allow(unused_mut)] // set() only happens under wasm32
     let mut key_listener_started = use_signal(|| false);
@@ -306,6 +330,7 @@ pub fn PoetWorkbench() -> Element {
                 }
             }
             StatusBar { wb }
+            super::epistemic_diagnostics_view::SourceWhisperDrawer {}
             Expose { wb }
             RadialActionRing { wb, state: radial }
         }

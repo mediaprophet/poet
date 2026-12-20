@@ -313,9 +313,9 @@ impl ToolboxId {
                 ],
             )],
             Self::Spatial => &[(
-                "3D Kinematics & Anatomy",
+                "Spatial Kinematics & Anatomy",
                 &[
-                    ToolSpec { label: "+ 3D Anatomy Mesh (.10d)", places: Some(ContainerKind::Mesh3d), honesty: "live" },
+                    ToolSpec { label: "+ Anatomical Characterized Form (.10d)", places: Some(ContainerKind::Mesh3d), honesty: "live" },
                     ToolSpec { label: "+ Geospatial Case Map", places: Some(ContainerKind::Map), honesty: "live" },
                     ToolSpec { label: "+ Wormhole Portal", places: Some(ContainerKind::Portal), honesty: "live" },
                     ToolSpec { label: "+ Sub-Manifold Canvas", places: Some(ContainerKind::Subcanvas), honesty: "live" },
@@ -363,7 +363,7 @@ impl ToolboxId {
                 &[
                     ToolSpec { label: "+ Semantic Instrument Studio", places: Some(ContainerKind::SemanticInstrument), honesty: "live" },
                     ToolSpec { label: "+ Health & Clinical Node", places: Some(ContainerKind::Health), honesty: "live" },
-                    ToolSpec { label: "🧪 Molecular 3D Viewer", places: None, honesty: "live" },
+                    ToolSpec { label: "🧪 Molecular Spatial Lens", places: None, honesty: "live" },
                     ToolSpec { label: "📈 Thermodynamics MCMC", places: None, honesty: "live" },
                     ToolSpec { label: "∫ Symbolic CAS & ODE Solver", places: None, honesty: "live" },
                     ToolSpec { label: "⚛️ Hartree-Fock & DFT Grid", places: None, honesty: "live" },

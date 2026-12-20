@@ -117,7 +117,7 @@ pub fn SceneOutlinerPanel(wb: Signal<Workbench>) -> Element {
     ];
     rsx! {
         div { style: "padding:10px;display:grid;gap:6px;font-size:12px;",
-            strong { style: "color:#c084fc;", "Holographic 10D v2 Scene Outliner (AREF / IOVR / INST)" }
+            strong { style: "color:#c084fc;", "Holographic 10D v2 Characterized Place Outliner (AREF / IOVR / INST)" }
             for (uri, badge) in nodes {
                 div {
                     key: "{uri}",
@@ -131,7 +131,7 @@ pub fn SceneOutlinerPanel(wb: Signal<Workbench>) -> Element {
                 style: "padding:5px 10px;border-radius:6px;border:1px solid #c084fc;background:rgba(192,132,252,0.14);color:inherit;cursor:pointer;",
                 onclick: move |_| {
                     let mut w = wb();
-                    w.note("Audited Two-Tier .10d AREF/INST scene hierarchy");
+                    w.note("Audited Two-Tier .10d AREF/INST Characterized Place hierarchy");
                     wb.set(w);
                 },
                 "Audit .10d HOLO Constituency"

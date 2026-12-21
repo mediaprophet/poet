@@ -260,6 +260,9 @@ pub fn NodeBody(kind: ContainerKind, #[props(default)] title: String) -> Element
                     rsx! { crate::modular_panel_runtime::ModularPanelGallery { wb: wb_ctx } }
                 }
             }
+            ContainerKind::InfosphereStudio => {
+                rsx! { crate::infosphere_studio::InfosphereStudioView {} }
+            }
         }
     }
 }

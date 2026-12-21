@@ -295,6 +295,7 @@ pub enum ContainerKind {
     AudioMixer,
     SceneOutliner,
     ModularPanel,
+    InfosphereStudio,
 }
 
 impl ContainerKind {
@@ -340,6 +341,7 @@ impl ContainerKind {
             Self::AudioMixer => "audio_mixer",
             Self::SceneOutliner => "scene_outliner",
             Self::ModularPanel => "modular_panel",
+            Self::InfosphereStudio => "infosphere_studio",
         }
     }
 
@@ -385,6 +387,7 @@ impl ContainerKind {
             "audio_mixer" => Self::AudioMixer,
             "scene_outliner" => Self::SceneOutliner,
             "modular_panel" => Self::ModularPanel,
+            "infosphere_studio" => Self::InfosphereStudio,
             _ => return None,
         })
     }
@@ -431,6 +434,7 @@ impl ContainerKind {
             Self::AudioMixer => "🎚️ Audio Mixer & Spatial HOA",
             Self::SceneOutliner => "🧊 Characterized Place Outliner & MAT5",
             Self::ModularPanel => "🧩 Modular .pcon Panel",
+            Self::InfosphereStudio => "🌐 Infosphere Studio (v1.9)",
         }
     }
 
@@ -469,7 +473,8 @@ impl ContainerKind {
             | Self::VideoTimeline
             | Self::AudioMixer
             | Self::SceneOutliner
-            | Self::ModularPanel => "live",
+            | Self::ModularPanel
+            | Self::InfosphereStudio => "live",
             Self::Subcanvas | Self::Chora => "partial",
             Self::WebRtc | Self::Webview | Self::Portal | Self::Mesh3d => "present",
         }

@@ -21,6 +21,7 @@ mod gpu_frame;
 pub mod hmc_workspace;
 pub mod host;
 pub mod icons;
+pub mod infosphere_studio;
 mod inspector;
 pub mod instrument_bay;
 pub mod investigation_link_analysis;
@@ -61,6 +62,7 @@ pub use epistemic_diagnostics::{
     EpistemicDiagnosticsState, PcPaydownStatus, SourceWhisperRecord, SpectralConservationSample,
 };
 pub use icons::IconBadge;
+pub use infosphere_studio::{InfosphereStudioState, InfosphereStudioView};
 pub use kinds::{ContainerKind, ManifoldId, ToolboxId};
 pub use lens_hospitality::{
     ActivePresentationLens, AssistiveMicroLensState, HospitalityPolicy, HospitalityProfile,

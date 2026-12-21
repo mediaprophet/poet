@@ -101,6 +101,12 @@ pub fn context_profile_for_kind(kind: ContainerKind) -> (ToolboxId, &'static str
         ContainerKind::AudioMixer => (ToolboxId::Audio, "studio", "studio-media", "DAW Channel Strips & Spatial HOA/HRTF"),
         ContainerKind::SceneOutliner => (ToolboxId::Spatial, "geometry", "geometry-cad", "Characterized Place Outliner, KLOD & MAT5 Material"),
         ContainerKind::ModularPanel => (ToolboxId::Code, "studio", "poet", "Modular .pcon.json Studio Panel"),
+        ContainerKind::InfosphereStudio => (
+            ToolboxId::Epistemic,
+            "logic",
+            "logic-semantics",
+            "Infosphere Layer, Holistic Praxis, CreativeWork & qtool Disclosure Studio",
+        ),
     }
 }
 

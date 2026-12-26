@@ -4,6 +4,12 @@
 //! Host-agnostic 32-byte digest provenance, deterministic 48-byte `NQuin`
 //! projection, integer basis-point epistemic-labor accounting, and overnight
 //! incremental `.p64` reprojection across specialist inference hosts.
+//!
+//! Note: Cryptographic `ML-DSA-65` signature verification is a host-boundary
+//! obligation (`poet/qualia-ui` carries no `blake3`/`ml-dsa` dependencies);
+//! callers must verify attestations before calling `record_refinement`.
+
+#![forbid(unsafe_code)]
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -40,10 +46,16 @@ impl TargetHostKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FlywheelError {
     NotHumanAttested(MaturityLevel),
+    VerificationWeightOutOfRange(u32),
+    NonZeroInitialReuseCount(u32),
+    ZeroPromptDigest,
+    ZeroPreEditStateRoot,
+    ZeroAttestedStateRoot,
     UnchangedStateRejected,
     ZeroEtalon4ViewHash,
     ZeroContributorCommitment,
     DuplicateRefinement,
+    DuplicateStateDiff,
     RecordIndexOutOfBounds(usize),
     CborEncode(String),
     CborDecode(String),
@@ -53,10 +65,16 @@ impl fmt::Display for FlywheelError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::NotHumanAttested(lvl) => write!(f, "refinement not HumanAttested: {lvl:?}"),
+            Self::VerificationWeightOutOfRange(bps) => write!(f, "verification_weight_bps {bps} exceeds {BPS_DENOMINATOR}"),
+            Self::NonZeroInitialReuseCount(count) => write!(f, "reuse_count must be 0 on ingest (got {count})"),
+            Self::ZeroPromptDigest => write!(f, "prompt_digest must be non-zero"),
+            Self::ZeroPreEditStateRoot => write!(f, "pre_edit_state_root must be non-zero"),
+            Self::ZeroAttestedStateRoot => write!(f, "attested_state_root must be non-zero"),
             Self::UnchangedStateRejected => write!(f, "pre_edit_state_root equals attested_state_root"),
             Self::ZeroEtalon4ViewHash => write!(f, "etalon_4view_hash must be non-zero"),
             Self::ZeroContributorCommitment => write!(f, "contributor_credential_commitment must be non-zero"),
             Self::DuplicateRefinement => write!(f, "duplicate (prompt_digest, attested_state_root)"),
+            Self::DuplicateStateDiff => write!(f, "duplicate (pre_edit_state_root, attested_state_root, etalon_4view_hash)"),
             Self::RecordIndexOutOfBounds(idx) => write!(f, "record index {idx} out of bounds"),
             Self::CborEncode(msg) => write!(f, "cbor encode error: {msg}"),
             Self::CborDecode(msg) => write!(f, "cbor decode error: {msg}"),
@@ -159,10 +177,23 @@ impl P64AttestationFlywheel {
         &self.records
     }
 
+    /// Records an attested refinement after structural and dedup validation.
+    ///
+    /// Cryptographic `ML-DSA-65` signature verification is a host-boundary
+    /// obligation (`poet/qualia-ui` carries no `blake3`/`ml-dsa` deps).
     pub fn record_refinement(&mut self, record: AttestedRefinementRecord) -> Result<usize, FlywheelError> {
         if record.maturity != MaturityLevel::HumanAttested {
             return Err(FlywheelError::NotHumanAttested(record.maturity));
         }
+        if (record.verification_weight_bps as u64) > BPS_DENOMINATOR {
+            return Err(FlywheelError::VerificationWeightOutOfRange(record.verification_weight_bps));
+        }
+        if record.reuse_count != 0 {
+            return Err(FlywheelError::NonZeroInitialReuseCount(record.reuse_count));
+        }
+        if record.prompt_digest == [0u8; 32] { return Err(FlywheelError::ZeroPromptDigest); }
+        if record.pre_edit_state_root == [0u8; 32] { return Err(FlywheelError::ZeroPreEditStateRoot); }
+        if record.attested_state_root == [0u8; 32] { return Err(FlywheelError::ZeroAttestedStateRoot); }
         if record.pre_edit_state_root == record.attested_state_root {
             return Err(FlywheelError::UnchangedStateRejected);
         }
@@ -170,6 +201,13 @@ impl P64AttestationFlywheel {
         if record.contributor_credential_commitment == [0u8; 32] { return Err(FlywheelError::ZeroContributorCommitment); }
         if self.records.iter().any(|r| r.prompt_digest == record.prompt_digest && r.attested_state_root == record.attested_state_root) {
             return Err(FlywheelError::DuplicateRefinement);
+        }
+        if self.records.iter().any(|r| {
+            r.pre_edit_state_root == record.pre_edit_state_root
+                && r.attested_state_root == record.attested_state_root
+                && r.etalon_4view_hash == record.etalon_4view_hash
+        }) {
+            return Err(FlywheelError::DuplicateStateDiff);
         }
         let idx = self.records.len();
         self.records.push(record);
@@ -305,6 +343,15 @@ mod tests {
         let mut unchanged = sample_record(MaturityLevel::HumanAttested);
         unchanged.attested_state_root = unchanged.pre_edit_state_root;
         assert_eq!(flywheel.record_refinement(unchanged), Err(FlywheelError::UnchangedStateRejected));
+        let mut zero_prompt = sample_record(MaturityLevel::HumanAttested);
+        zero_prompt.prompt_digest = [0u8; 32];
+        assert_eq!(flywheel.record_refinement(zero_prompt), Err(FlywheelError::ZeroPromptDigest));
+        let mut zero_pre = sample_record(MaturityLevel::HumanAttested);
+        zero_pre.pre_edit_state_root = [0u8; 32];
+        assert_eq!(flywheel.record_refinement(zero_pre), Err(FlywheelError::ZeroPreEditStateRoot));
+        let mut zero_post = sample_record(MaturityLevel::HumanAttested);
+        zero_post.attested_state_root = [0u8; 32];
+        assert_eq!(flywheel.record_refinement(zero_post), Err(FlywheelError::ZeroAttestedStateRoot));
         let mut zero_etalon = sample_record(MaturityLevel::HumanAttested);
         zero_etalon.etalon_4view_hash = [0u8; 32];
         assert_eq!(flywheel.record_refinement(zero_etalon), Err(FlywheelError::ZeroEtalon4ViewHash));
@@ -314,11 +361,32 @@ mod tests {
     }
 
     #[test]
+    fn rejects_weight_above_cap_and_nonzero_initial_reuse() {
+        let mut flywheel = P64AttestationFlywheel::new();
+        let mut overweight = sample_record(MaturityLevel::HumanAttested);
+        overweight.verification_weight_bps = 10_001;
+        assert_eq!(flywheel.record_refinement(overweight), Err(FlywheelError::VerificationWeightOutOfRange(10_001)));
+        let mut pre_reused = sample_record(MaturityLevel::HumanAttested);
+        pre_reused.reuse_count = 1;
+        assert_eq!(flywheel.record_refinement(pre_reused), Err(FlywheelError::NonZeroInitialReuseCount(1)));
+        let mut exact_cap = sample_record(MaturityLevel::HumanAttested);
+        exact_cap.verification_weight_bps = 10_000;
+        assert_eq!(flywheel.record_refinement(exact_cap), Ok(0));
+    }
+
+    #[test]
     fn rejects_duplicate_prompt_and_attested_state() {
         let mut flywheel = P64AttestationFlywheel::new();
         let rec = sample_record(MaturityLevel::HumanAttested);
         assert_eq!(flywheel.record_refinement(rec.clone()), Ok(0));
-        assert_eq!(flywheel.record_refinement(rec), Err(FlywheelError::DuplicateRefinement));
+        assert_eq!(flywheel.record_refinement(rec.clone()), Err(FlywheelError::DuplicateRefinement));
+        let mut same_diff = rec.clone();
+        same_diff.prompt_digest = [0x99; 32];
+        assert_eq!(flywheel.record_refinement(same_diff), Err(FlywheelError::DuplicateStateDiff));
+        let mut distinct_diff = rec;
+        distinct_diff.prompt_digest = [0x99; 32];
+        distinct_diff.etalon_4view_hash = [0x88; 32];
+        assert_eq!(flywheel.record_refinement(distinct_diff), Ok(1));
     }
 
     #[test]

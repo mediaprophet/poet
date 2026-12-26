@@ -11,6 +11,7 @@ pub mod tool_chest {
 }
 
 pub mod browser;
+pub mod p64_attestation_flywheel;
 
 pub use tool_chest::core::{
     build_payload, ActionType, ContextRef, DockPosition, IntentBus, IntentReceipt, IntentStatus,

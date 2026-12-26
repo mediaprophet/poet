@@ -1,0 +1,146 @@
+# Copyright (c) 2026 Timothy Charles Holborn. Licensed under CC BY-NC-ND 4.0 during active development, transitioning to finite-recoupment commercial licensing (https://github.com/mediaprophet/license — free for natural persons; preserving moral and material interests under UDHR Art. 27(2) and ICESCR Art. 15(1)(c)).
+
+# P64-WP-8b Closed-Loop Specialist Continual-Learning Flywheel Ontology (RDFS/SHACL/N3Logic)
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix log:  <http://www.w3.org/2000/10/swap/log#> .
+@prefix math: <http://www.w3.org/2000/10/swap/math#> .
+@prefix poet: <https://purl.org/qualia/ontology/poet#> .
+@prefix env:  <https://purl.org/qualia/ontology/environment#> .
+@prefix prov: <https://purl.org/qualia/ontology/provenance#> .
+@prefix epi:  <https://purl.org/qualia/ontology/epistemics#> .
+
+# 1. RDFS Classes & Controlled Vocabularies
+poet:MaturityLevel a rdfs:Class ; rdfs:label "Maturity Level" .
+env:DraftScaffold a poet:MaturityLevel ; rdfs:label "draft-scaffold" .
+env:ComputedVerified a poet:MaturityLevel ; rdfs:label "computed-verified" .
+env:HumanAttested a poet:MaturityLevel ; rdfs:label "human-attested" .
+
+poet:TargetHostKind a rdfs:Class ; rdfs:label "Target Host Kind" .
+poet:Qwen4HybridGdnMoe a poet:TargetHostKind ; rdfs:label "qwen4-hybrid-gdn-moe" .
+poet:Gemma4UnifiedMoe a poet:TargetHostKind ; rdfs:label "gemma4-unified-moe" .
+poet:Qwen35CompactVlm a poet:TargetHostKind ; rdfs:label "qwen35-compact-vlm" .
+poet:QualiaMicroP64 a poet:TargetHostKind ; rdfs:label "qualia-micro-p64" .
+
+poet:HumanAttestedRefinement a rdfs:Class ;
+    rdfs:label "Human Attested Refinement" ;
+    rdfs:comment "Host-agnostic digest record of a human-attested edit transition." .
+poet:EpistemicLaborCredit a rdfs:Class ;
+    rdfs:label "Epistemic Labor Credit" ;
+    rdfs:comment "Integer basis-point epistemic-labor credit attributed to a contributor commitment." .
+poet:OvernightReprojectionJob a rdfs:Class ;
+    rdfs:label "Overnight Reprojection Job" ;
+    rdfs:comment "Deterministic incremental .p64 reprojection job per target host without mutating canonical digests." .
+poet:FlywheelRejection a rdfs:Class ;
+    rdfs:label "Flywheel Rejection" ;
+    rdfs:comment "Rejection record for unattested drafts, unchanged roots, or raw-prompt leakage." .
+
+# 2. Properties
+poet:maturityLevel a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range poet:MaturityLevel .
+poet:promptDigest a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:hexBinary .
+poet:preEditStateRoot a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:hexBinary .
+poet:attestedStateRoot a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:hexBinary .
+poet:etalon4ViewHash a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:hexBinary .
+poet:contributorCommitment a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:hexBinary .
+poet:reuseCount a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:integer .
+poet:verificationWeightBps a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:integer .
+poet:attestedEpochSecs a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:integer .
+poet:rawPromptPayload a rdf:Property ; rdfs:domain poet:HumanAttestedRefinement ; rdfs:range xsd:string ;
+    rdfs:comment "Forbidden plaintext prompt property; presence triggers privacy rejection." .
+poet:creditBasisPoints a rdf:Property ; rdfs:domain poet:EpistemicLaborCredit ; rdfs:range xsd:integer .
+poet:forRefinement a rdf:Property ; rdfs:range poet:HumanAttestedRefinement .
+poet:targetHost a rdf:Property ; rdfs:domain poet:OvernightReprojectionJob ; rdfs:range poet:TargetHostKind .
+poet:preservesCanonicalDigests a rdf:Property ; rdfs:domain poet:OvernightReprojectionJob ; rdfs:range xsd:boolean .
+poet:rejectionReason a rdf:Property ; rdfs:domain poet:FlywheelRejection ; rdfs:range xsd:string .
+
+# 3. SHACL Validation Shapes
+poet:HumanAttestedRefinementShape a sh:NodeShape ;
+    sh:targetClass poet:HumanAttestedRefinement ;
+    sh:property [
+        sh:path poet:maturityLevel ;
+        sh:hasValue env:HumanAttested ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:message "Only env:HumanAttested refinements may enter the flywheel." ;
+    ] ;
+    sh:property [
+        sh:path poet:rawPromptPayload ; sh:maxCount 0 ;
+        sh:message "Raw user prompt strings are forbidden; store 32-byte promptDigest only." ;
+    ] ;
+    sh:property [ sh:path poet:promptDigest ; sh:datatype xsd:hexBinary ; sh:minLength 32 ; sh:maxLength 32 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:preEditStateRoot ; sh:datatype xsd:hexBinary ; sh:minLength 32 ; sh:maxLength 32 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:attestedStateRoot ; sh:datatype xsd:hexBinary ; sh:minLength 32 ; sh:maxLength 32 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:etalon4ViewHash ; sh:datatype xsd:hexBinary ; sh:minLength 32 ; sh:maxLength 32 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:contributorCommitment ; sh:datatype xsd:hexBinary ; sh:minLength 32 ; sh:maxLength 32 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:verificationWeightBps ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:reuseCount ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; ] .
+
+poet:EpistemicLaborCreditShape a sh:NodeShape ;
+    sh:targetClass poet:EpistemicLaborCredit ;
+    sh:property [ sh:path poet:creditBasisPoints ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:forRefinement ; sh:class poet:HumanAttestedRefinement ; sh:minCount 1 ; ] .
+
+poet:OvernightReprojectionJobShape a sh:NodeShape ;
+    sh:targetClass poet:OvernightReprojectionJob ;
+    sh:property [ sh:path poet:targetHost ; sh:class poet:TargetHostKind ; sh:minCount 1 ; ] ;
+    sh:property [ sh:path poet:preservesCanonicalDigests ; sh:hasValue true ; sh:minCount 1 ; ] .
+
+# 4. N3Logic Gating, Rejection, Credit & Overnight Reprojection Rules
+{
+    ?rec a poet:HumanAttestedRefinement ; poet:maturityLevel env:DraftScaffold .
+} => {
+    ?rec a poet:FlywheelRejection ;
+         poet:rejectionReason "Unattested env:DraftScaffold rejected by flywheel gate." .
+} .
+
+{
+    ?rec a poet:HumanAttestedRefinement ; poet:maturityLevel env:ComputedVerified .
+} => {
+    ?rec a poet:FlywheelRejection ;
+         poet:rejectionReason "env:ComputedVerified lacks env:HumanAttested sign-off." .
+} .
+
+{
+    ?rec poet:rawPromptPayload ?raw .
+} => {
+    ?rec a poet:FlywheelRejection ;
+         poet:rejectionReason "Raw prompt leakage rejected; only 32B promptDigest permitted." .
+} .
+
+{
+    ?rec a poet:HumanAttestedRefinement ;
+         poet:preEditStateRoot ?pre ; poet:attestedStateRoot ?post .
+    ?pre log:equalTo ?post .
+} => {
+    ?rec a poet:FlywheelRejection ;
+         poet:rejectionReason "Unchanged state root rejected (pre == attested)." .
+} .
+
+# Integer basis-point credit: weightBps * (10000 + reuseCount * 2500) / 10000
+{
+    ?rec a poet:HumanAttestedRefinement ;
+         poet:maturityLevel env:HumanAttested ;
+         poet:verificationWeightBps ?w ; poet:reuseCount ?r ;
+         poet:contributorCommitment ?contrib .
+    (?r 2500) math:product ?bonus .
+    (10000 ?bonus) math:sum ?factor .
+    (?w ?factor) math:product ?scaled .
+    (?scaled 10000) math:integerQuotient ?creditBps .
+} => {
+    _:credit a poet:EpistemicLaborCredit ;
+        poet:forRefinement ?rec ;
+        poet:contributorCommitment ?contrib ;
+        poet:creditBasisPoints ?creditBps .
+} .
+
+# Emit deterministic overnight incremental .p64 update job per active host.
+{
+    ?rec a poet:HumanAttestedRefinement ;
+         poet:maturityLevel env:HumanAttested ; poet:attestedStateRoot ?post .
+    ?host a poet:TargetHostKind .
+} => {
+    _:job a poet:OvernightReprojectionJob ;
+        poet:forRefinement ?rec ;
+        poet:targetHost ?host ;
+        poet:preservesCanonicalDigests true .
+} .

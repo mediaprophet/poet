@@ -1,0 +1,355 @@
+# Copyright (c) 2026 Timothy Charles Holborn. Licensed under CC BY-NC-ND 4.0 during active development, transitioning to finite-recoupment commercial licensing (https://github.com/mediaprophet/license — free for natural persons; preserving moral and material interests under UDHR Art. 27(2) and ICESCR Art. 15(1)(c)).
+
+# Semantic Token Crest Templates Ontology (RDFS / SHACL / N3Logic)
+# Covers RecoupmentMedallion, RiparianEsgEmblem, FiscalTreatySeal,
+# OpenMedicineHelix, and GuildPatronageEmblem using pure RDFS/SHACL/N3Logic.
+
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix log:    <http://www.w3.org/2000/10/swap/log#> .
+@prefix math:   <http://www.w3.org/2000/10/swap/math#> .
+@prefix geo:    <http://www.opengis.net/ont/geosparql#> .
+@prefix qtm:    <https://ns.civics.au/qualiadb/token-media#> .
+@prefix tok:    <https://ns.civics.au/qualiadb/tokens#> .
+
+# ────────────────────────────────────────────────────────────────────
+# 1. Core RDFS Classes
+# ────────────────────────────────────────────────────────────────────
+
+qtm:TokenCrestTemplate a rdfs:Class ;
+    rdfs:label "Token Crest Template" ;
+    rdfs:comment "Declarative VibeScript crest template compiling to a Tier-A .10d (<= 16 KiB) or Tier-B .hmc v1.1 container with Anchor128 parity and calm reduced-motion bounds." .
+
+qtm:PhaseSpaceBranch a rdfs:Class ;
+    rdfs:label "Phase-Space Branch State" ;
+    rdfs:comment "Discrete q in {0, 1, 2, 3} crest phase state." .
+
+qtm:AnchorDomain a rdfs:Class ;
+    rdfs:label "Anchor128 Domain" ;
+    rdfs:comment "Domain separation tag for GF(256) RS(16,12) Anchor128 optical codewords." .
+
+qtm:CohortVisibilityState a rdfs:Class ;
+    rdfs:label "Cohort Visibility State" ;
+    rdfs:comment "Privacy disclosure state enforcing k >= 25 anonymity for public ESG and observatory cohorts." .
+
+# ────────────────────────────────────────────────────────────────────
+# 2. Anchor128 Domain Instances
+# ────────────────────────────────────────────────────────────────────
+
+qtm:DomainDidQ42 a qtm:AnchorDomain ;
+    rdfs:label "did:q42" ;
+    qtm:domainCode 1 ;
+    qtm:domainTag "qualia-anchor128/did:q42/v1" .
+
+qtm:DomainDidQi a qtm:AnchorDomain ;
+    rdfs:label "did:qi" ;
+    qtm:domainCode 2 ;
+    qtm:domainTag "qualia-anchor128/did:qi/v1" .
+
+qtm:DomainFiscalSeal a qtm:AnchorDomain ;
+    rdfs:label "FiscalSeal" ;
+    qtm:domainCode 3 ;
+    qtm:domainTag "qualia-anchor128/fiscal-seal/v1" .
+
+qtm:DomainGuildPatronage a qtm:AnchorDomain ;
+    rdfs:label "GuildPatronage" ;
+    qtm:domainCode 4 ;
+    qtm:domainTag "qualia-anchor128/guild-patronage/v1" .
+
+qtm:PublicDisclosedK25 a qtm:CohortVisibilityState ;
+    rdfs:label "PublicDisclosedK25" .
+
+qtm:SuppressedBelowK25 a qtm:CohortVisibilityState ;
+    rdfs:label "SuppressedBelowK25" .
+
+# ────────────────────────────────────────────────────────────────────
+# 3. Properties
+# ────────────────────────────────────────────────────────────────────
+
+qtm:presetCode a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:canonicalOntologyIri a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range rdfs:Resource .
+
+qtm:vibeTemplatePath a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:string .
+
+qtm:defaultAnchorDomain a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range qtm:AnchorDomain .
+
+qtm:maxContainerBytes a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:maxWgslSteps a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:lipschitzQ8_8 a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:calmReducedMotionRequired a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:boolean .
+
+qtm:spectralModel a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:string .
+
+qtm:activeBranchQ a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:recoupedUnits a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:recoupmentCapUnits a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:contributorCohortSize a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:minCohortSize a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:cohortVisibility a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range qtm:CohortVisibilityState .
+
+qtm:zeroPhiVerified a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:boolean .
+
+qtm:tierBStreamId a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:integer .
+
+qtm:treatyExemptVerified a rdf:Property ;
+    rdfs:domain qtm:TokenCrestTemplate ;
+    rdfs:range xsd:boolean .
+
+qtm:canTransitionTo a rdf:Property ;
+    rdfs:domain qtm:PhaseSpaceBranch ;
+    rdfs:range qtm:PhaseSpaceBranch .
+
+qtm:branchIndex a rdf:Property ;
+    rdfs:domain qtm:PhaseSpaceBranch ;
+    rdfs:range xsd:integer .
+
+# ────────────────────────────────────────────────────────────────────
+# 4. Five Canonical Crest Preset Definitions
+# ────────────────────────────────────────────────────────────────────
+
+qtm:RecoupmentMedallion a rdfs:Class ;
+    rdfs:subClassOf qtm:TokenCrestTemplate ;
+    rdfs:label "Recoupment Medallion" ;
+    rdfs:comment "Parametric finite-recoupment medallion tracking commercial obligation discharge transitioning into permissive commons (q=0..3)." ;
+    qtm:presetCode 1 ;
+    qtm:canonicalOntologyIri tok:SoftwareRecoupmentMedallion ;
+    qtm:vibeTemplatePath "synth/examples/token_crests/recoupment_medallion.vibe" ;
+    qtm:defaultAnchorDomain qtm:DomainDidQ42 ;
+    qtm:maxContainerBytes 16384 ;
+    qtm:maxWgslSteps 64 ;
+    qtm:lipschitzQ8_8 256 ;
+    qtm:calmReducedMotionRequired true ;
+    qtm:spectralModel "Q42EMF64_thin_film" .
+
+qtm:RiparianEsgEmblem a rdfs:Class ;
+    rdfs:subClassOf qtm:TokenCrestTemplate ;
+    rdfs:label "Riparian ESG Emblem" ;
+    rdfs:comment "Botanical and riparian bioregional stewardship emblem with SDG alignment, GeoSPARQL CB-USRI cell binding, k>=25 cohort privacy, and q=0..3 retirement relief." ;
+    qtm:presetCode 3 ;
+    qtm:canonicalOntologyIri tok:BioregionalStewardshipRipple ;
+    qtm:vibeTemplatePath "synth/examples/token_crests/riparian_esg_emblem.vibe" ;
+    qtm:defaultAnchorDomain qtm:DomainDidQ42 ;
+    qtm:maxContainerBytes 16384 ;
+    qtm:maxWgslSteps 64 ;
+    qtm:lipschitzQ8_8 256 ;
+    qtm:minCohortSize 25 ;
+    qtm:calmReducedMotionRequired true ;
+    qtm:spectralModel "Q42EMF64_botanical_riparian" .
+
+qtm:FiscalTreatySeal a rdfs:Class ;
+    rdfs:subClassOf qtm:TokenCrestTemplate ;
+    rdfs:label "Fiscal Treaty Seal" ;
+    rdfs:comment "Statutory fiscal escrow seal supporting q=0 TaxEscrowed, q=1 RemittedAndSettled, and q=2 TreatyOrHumanitarianExempt under AnchorDomain::FiscalSeal." ;
+    qtm:presetCode 4 ;
+    qtm:canonicalOntologyIri tok:FiscalEscrowSeal ;
+    qtm:vibeTemplatePath "synth/examples/token_crests/fiscal_treaty_seal.vibe" ;
+    qtm:defaultAnchorDomain qtm:DomainFiscalSeal ;
+    qtm:maxContainerBytes 16384 ;
+    qtm:maxWgslSteps 64 ;
+    qtm:lipschitzQ8_8 256 ;
+    qtm:calmReducedMotionRequired true ;
+    qtm:spectralModel "Q42EMF64_statutory_foil" .
+
+qtm:OpenMedicineHelix a rdfs:Class ;
+    rdfs:subClassOf qtm:TokenCrestTemplate ;
+    rdfs:label "Open Medicine Helix" ;
+    rdfs:comment "WP-21 / PATCH-VOL3 double-helix Hamiltonian attractor crest carrying STREAM_ID_BIO_POCKET_OR_QUBO_M64 (0x26) and a strict Zero-PHI attestation." ;
+    qtm:presetCode 5 ;
+    qtm:canonicalOntologyIri tok:OpenMedicineHelix ;
+    qtm:vibeTemplatePath "synth/examples/token_crests/open_medicine_helix.vibe" ;
+    qtm:defaultAnchorDomain qtm:DomainDidQ42 ;
+    qtm:maxContainerBytes 16384 ;
+    qtm:maxWgslSteps 128 ;
+    qtm:lipschitzQ8_8 256 ;
+    qtm:tierBStreamId 38 ;
+    qtm:minCohortSize 25 ;
+    qtm:zeroPhiVerified true ;
+    qtm:calmReducedMotionRequired true ;
+    qtm:spectralModel "Q42EMF64_open_medicine_helix" .
+
+qtm:GuildPatronageEmblem a rdfs:Class ;
+    rdfs:subClassOf qtm:TokenCrestTemplate ;
+    rdfs:label "Guild Patronage Emblem" ;
+    rdfs:comment "Cooperative craft and contributor guild patronage emblem bound to AnchorDomain::GuildPatronage for mutual recognition and patronage custody." ;
+    qtm:presetCode 6 ;
+    qtm:canonicalOntologyIri tok:GuildPatronageEmblem ;
+    qtm:defaultAnchorDomain qtm:DomainGuildPatronage ;
+    qtm:maxContainerBytes 16384 ;
+    qtm:maxWgslSteps 64 ;
+    qtm:lipschitzQ8_8 256 ;
+    qtm:calmReducedMotionRequired true ;
+    qtm:spectralModel "Q42EMF64_guild_enamel" .
+
+# ────────────────────────────────────────────────────────────────────
+# 5. Phase-Space States (q = 0..3)
+# ────────────────────────────────────────────────────────────────────
+
+qtm:BranchQ0 a qtm:PhaseSpaceBranch ;
+    qtm:branchIndex 0 ;
+    rdfs:label "q=0 Active / Escrowed / Open Candidate" ;
+    qtm:canTransitionTo qtm:BranchQ1, qtm:BranchQ2, qtm:BranchQ3 .
+
+qtm:BranchQ1 a qtm:PhaseSpaceBranch ;
+    qtm:branchIndex 1 ;
+    rdfs:label "q=1 Threshold / Remitted / Validated" ;
+    qtm:canTransitionTo qtm:BranchQ2, qtm:BranchQ3 .
+
+qtm:BranchQ2 a qtm:PhaseSpaceBranch ;
+    qtm:branchIndex 2 ;
+    rdfs:label "q=2 Recouped Commons / Retired Relief / Treaty Exempt / Open Publication" ;
+    qtm:canTransitionTo qtm:BranchQ3 .
+
+qtm:BranchQ3 a qtm:PhaseSpaceBranch ;
+    qtm:branchIndex 3 ;
+    rdfs:label "q=3 Archived / Superseded" .
+
+# ────────────────────────────────────────────────────────────────────
+# 6. SHACL Validation Shapes
+# ────────────────────────────────────────────────────────────────────
+
+qtm:TokenCrestShape a sh:NodeShape ;
+    sh:targetClass qtm:TokenCrestTemplate ;
+    sh:property [
+        sh:path qtm:maxContainerBytes ;
+        sh:datatype xsd:integer ;
+        sh:maxInclusive 16384 ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path qtm:maxWgslSteps ;
+        sh:datatype xsd:integer ;
+        sh:maxInclusive 128 ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path qtm:lipschitzQ8_8 ;
+        sh:datatype xsd:integer ;
+        sh:maxInclusive 256 ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path qtm:calmReducedMotionRequired ;
+        sh:hasValue true ;
+        sh:minCount 1 ;
+    ] ;
+    sh:property [
+        sh:path qtm:activeBranchQ ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 0 ;
+        sh:maxInclusive 3 ;
+    ] .
+
+qtm:PublicEsgCohortShape a sh:NodeShape ;
+    sh:targetClass qtm:RiparianEsgEmblem ;
+    sh:property [
+        sh:path qtm:contributorCohortSize ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 25 ;
+        sh:message "Public ESG cohort disclosure requires k >= 25 contributors." ;
+    ] ;
+    sh:property [
+        sh:path geo:hasGeometry ;
+        sh:minCount 1 ;
+    ] .
+
+qtm:OpenMedicineZeroPhiShape a sh:NodeShape ;
+    sh:targetClass qtm:OpenMedicineHelix ;
+    sh:property [
+        sh:path qtm:zeroPhiVerified ;
+        sh:hasValue true ;
+        sh:minCount 1 ;
+        sh:message "OpenMedicineHelix crests must carry a Zero-PHI attestation." ;
+    ] .
+
+# ────────────────────────────────────────────────────────────────────
+# 7. N3Logic Inference Rules
+# ────────────────────────────────────────────────────────────────────
+
+# Finite recoupment completion: when recoupedUnits >= recoupmentCapUnits,
+# transition from q=0 to q=2 (Permissive Commons).
+{
+    ?crest a qtm:RecoupmentMedallion ;
+        qtm:activeBranchQ 0 ;
+        qtm:recoupedUnits ?rec ;
+        qtm:recoupmentCapUnits ?cap .
+    ?rec math:notLessThan ?cap .
+}
+=>
+{
+    ?crest qtm:eligibleTransitionQ 2 .
+} .
+
+# Fiscal treaty / humanitarian exemption transition: q=0 -> q=2.
+{
+    ?crest a qtm:FiscalTreatySeal ;
+        qtm:activeBranchQ 0 ;
+        qtm:treatyExemptVerified true .
+}
+=>
+{
+    ?crest qtm:eligibleTransitionQ 2 .
+} .
+
+# k >= 25 privacy gate: suppress public ESG disclosure when cohort < 25.
+{
+    ?crest qtm:contributorCohortSize ?k .
+    ?k math:lessThan 25 .
+}
+=>
+{
+    ?crest qtm:cohortVisibility qtm:SuppressedBelowK25 .
+} .
+
+{
+    ?crest qtm:contributorCohortSize ?k .
+    ?k math:notLessThan 25 .
+}
+=>
+{
+    ?crest qtm:cohortVisibility qtm:PublicDisclosedK25 .
+} .

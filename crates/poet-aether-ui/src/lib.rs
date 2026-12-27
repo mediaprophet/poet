@@ -36,6 +36,7 @@ mod manifolds;
 pub mod mindmap_links;
 pub mod modular_panel_runtime;
 pub mod morphism_studio;
+pub mod p64_attestation_flywheel;
 pub mod qap_container_v1;
 pub mod qap_space_multi_device_wm;
 mod radial_menu;

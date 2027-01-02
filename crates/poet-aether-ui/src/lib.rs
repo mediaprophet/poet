@@ -404,18 +404,39 @@ mod poet_overhaul_tests {
     #[test]
     fn poet_qap_container_v1_seals_and_zero_copy_loads_modular_pcon_and_pman_vibe() {
         use crate::qap_container_v1::{
-            build_canonical_poet_qap_container, QapContainerReader, QAP_ENTRY_ALIGN, QAP_MAGIC,
+            build_canonical_poet_qap_container, compute_entry_digest32, hex_encode,
+            poet_identity_qecp_keypair, QapContainerReader, QAP_ENTRY_ALIGN, QAP_MAGIC,
         };
+
+        // Verify real FIPS 180-4 SHA-256 vector ("abc")
+        assert_eq!(
+            hex_encode(&compute_entry_digest32(b"abc")),
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        let qap_yaml = include_str!("../../../qap.q42.yaml");
+        assert!(
+            !qap_yaml.contains("ed25519_ml_dsa_87_qap_poet_0_0_41_sig"),
+            "placeholder signature must not remain in poet/qap.q42.yaml"
+        );
 
         let bytes = build_canonical_poet_qap_container().expect("builds poet.qap container");
         assert_eq!(&bytes[0..4], &QAP_MAGIC);
         assert_eq!(bytes.len() % QAP_ENTRY_ALIGN, 0);
 
         let reader = QapContainerReader::parse(&bytes).expect("parses poet.qap");
-        assert_eq!(reader.entries.len(), 6);
+        assert_eq!(reader.entries.len(), 7);
         for e in &reader.entries {
             assert_eq!(e.offset as usize % QAP_ENTRY_ALIGN, 0);
         }
+
+        let author_kp = poet_identity_qecp_keypair("did:webizen:person:timothy-holborn").unwrap();
+        assert!(reader.verify_qecp_signature(Some(author_kp.public_key())).is_ok());
+        let wrong_kp = poet_identity_qecp_keypair("did:webizen:person:other-principal").unwrap();
+        assert!(reader.verify_qecp_signature(Some(wrong_kp.public_key())).is_err());
+
+        let mut tampered = bytes.clone();
+        tampered[68] ^= 0xFF;
+        assert!(QapContainerReader::parse(&tampered).is_err());
 
         // Zero-copy load .pcon.vibe modular container directly from the .qap byte slice
         let pcon = reader
@@ -487,7 +508,7 @@ mod poet_overhaul_tests {
 
     #[cfg(not(target_arch = "wasm32"))]
     #[test]
-    fn morphism_catalog_1186_and_hmc_edit_roundtrip() {
+    fn morphism_catalog_1300_and_hmc_edit_roundtrip() {
         use crate::hmc_workspace::{HmcEntryMode, HmcWorkingCopy};
         use crate::morphism_studio::{
             invoke_morphism_json, list_morphism_categories, morphism_catalog_stats,
@@ -495,9 +516,9 @@ mod poet_overhaul_tests {
         };
 
         let (m_count, c_count, q_count) = morphism_catalog_stats();
-        assert_eq!(m_count, 1186, "all 1,186 canonical morphisms must be exposed");
+        assert_eq!(m_count, 1300, "all 1,300 canonical morphisms must be exposed");
         assert_eq!(c_count, 84, "all 84 morphism categories must be exposed");
-        assert_eq!(q_count, 3558, "all 3,558 NQuin48 ontology triples must be exposed");
+        assert_eq!(q_count, 3900, "all 3,900 NQuin48 ontology triples must be exposed");
 
         let cats = list_morphism_categories();
         assert_eq!(cats.len(), 84);
@@ -592,5 +613,88 @@ mod poet_overhaul_tests {
         let args = ModularPanelSpec::render_args(&anim.actions[0].args, &anim.default_values());
         let out = invoke_morphism_json(&anim.actions[0].morphism, &args);
         assert!(out.ok, "anim sample_frames failed: {:?}", out.diagnostic);
+    }
+
+    #[test]
+    fn poet_engine_eval_rejects_undeclared_requires_capabilities_with_e300() {
+        use std::future::Future;
+        use std::pin::Pin;
+        use std::task::{Context, RawWaker, RawWakerVTable, Waker};
+
+        fn block_on_ready<F: Future>(mut fut: F) -> F::Output {
+            fn clone_raw(_: *const ()) -> RawWaker {
+                RawWaker::new(std::ptr::null(), &VTABLE)
+            }
+            fn noop(_: *const ()) {}
+            static VTABLE: RawWakerVTable = RawWakerVTable::new(clone_raw, noop, noop, noop);
+            let waker = unsafe { Waker::from_raw(clone_raw(std::ptr::null())) };
+            let mut cx = Context::from_waker(&waker);
+            // SAFETY: fut is stack-pinned and never moved before drop.
+            let mut pinned = unsafe { Pin::new_unchecked(&mut fut) };
+            match pinned.as_mut().poll(&mut cx) {
+                std::task::Poll::Ready(out) => out,
+                std::task::Poll::Pending => panic!("engine::eval is synchronous inside async fn"),
+            }
+        }
+
+        // 1. Missing requires [...] completely -> rejected fail-closed with E300
+        let missing_req = r#"
+effect fn run() {
+    return capability.invoke("ClinicalRisk.framingham", { age: 52 });
+}
+"#;
+        let res_missing = block_on_ready(crate::engine::eval(
+            missing_req.to_string(),
+            false,
+            Some("run".into()),
+        ))
+        .unwrap();
+        assert!(!res_missing.ok);
+        assert!(
+            res_missing
+                .diagnostic
+                .as_deref()
+                .unwrap_or("")
+                .contains("E300"),
+            "expected E300 diagnostic, got {:?}",
+            res_missing.diagnostic
+        );
+
+        // 2. Partial requires [ capability("capability.invoke") ]; omitting target capability -> E300
+        let partial_req = r#"requires [ capability("capability.invoke") ];
+effect fn run() {
+    return capability.invoke("WgslForge.generate", { kernel: "affine-f32" });
+}
+"#;
+        let res_partial = block_on_ready(crate::engine::eval(
+            partial_req.to_string(),
+            false,
+            Some("run".into()),
+        ))
+        .unwrap();
+        assert!(!res_partial.ok);
+        assert!(
+            res_partial
+                .diagnostic
+                .as_deref()
+                .unwrap_or("")
+                .contains("E300"),
+            "expected E300 diagnostic, got {:?}",
+            res_partial.diagnostic
+        );
+
+        // 3. Explicit full requires [...] declaration succeeds cleanly
+        let valid_req = r#"requires [ capability("capability.invoke"), capability("WgslForge.generate") ];
+effect fn run() {
+    return capability.invoke("WgslForge.generate", { kernel: "affine-f32" });
+}
+"#;
+        let res_ok = block_on_ready(crate::engine::eval(
+            valid_req.to_string(),
+            false,
+            Some("run".into()),
+        ))
+        .unwrap();
+        assert!(res_ok.ok, "valid requires should succeed: {:?}", res_ok.diagnostic);
     }
 }

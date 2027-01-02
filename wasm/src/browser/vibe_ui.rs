@@ -212,7 +212,10 @@ fn get_string(map: &BTreeMap<String, Value>, key: &str) -> Option<String> {
     map.get(key).and_then(|v| match v {
         Value::String(s) => Some(s.clone()),
         Value::Iri(s) => Some(s.clone()),
-        Value::Prefixed(p, l) => Some(format!("{p}:{l}")),
+        Value::Prefixed(pair) => {
+            let (p, l) = pair.as_ref();
+            Some(format!("{p}:{l}"))
+        }
         _ => None,
     })
 }

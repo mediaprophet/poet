@@ -78,6 +78,30 @@ impl CellValue {
             CellValue::Empty => "void",
         }
     }
+
+    /// Converts a canonical `vibe::Value` into a reactive `CellValue`.
+    pub fn from_vibe_value(val: &vibe::Value) -> Self {
+        match val {
+            vibe::Value::Null => CellValue::Empty,
+            vibe::Value::Bool(b) => CellValue::Boolean(*b),
+            vibe::Value::I64(i) => CellValue::Integer(*i),
+            vibe::Value::U64(u) => CellValue::Integer(*u as i64),
+            vibe::Value::F64(f) => CellValue::Float(*f),
+            vibe::Value::String(s)
+            | vibe::Value::Iri(s)
+            | vibe::Value::Blank(s)
+            | vibe::Value::Var(s) => CellValue::Text(s.clone()),
+            vibe::Value::Prefixed(pair) => {
+                let (p, l) = pair.as_ref();
+                CellValue::Text(format!("{p}:{l}"))
+            }
+            vibe::Value::QuinRef(q) => CellValue::QuinRef(q.content_hash()),
+            vibe::Value::List(items) => {
+                CellValue::List(items.iter().map(|v| v.to_string()).collect())
+            }
+            other => CellValue::Text(other.to_string()),
+        }
+    }
 }
 
 /// A reactive VibeScript computation cell definition.
@@ -109,7 +133,10 @@ impl Default for VibeCell {
 }
 
 impl VibeCell {
-    /// Evaluate a simple arithmetic or builtin Vibe expression deterministically.
+    /// Evaluates the reactive cell formula through the canonical `vibe::eval_cell` engine,
+    /// retaining compatibility lowering for Poet sheet/CML shorthand helpers (`math.sum`,
+    /// `math.avg`, `cml.tag`, `sentinel.slg_arena_status`, `triples.count`) and failing
+    /// closed with `CellStatus::Error` on invalid VibeScript rather than returning fake text.
     pub fn evaluate(&mut self) {
         self.status = CellStatus::Evaluating;
         let expr = self.formula.trim();
@@ -123,52 +150,14 @@ impl VibeCell {
             return;
         }
 
-        // Basic gas consumption simulation
         let base_gas = 50 + (expr.len() as u64 * 2);
         self.gas_consumed = base_gas.min(self.gas_limit);
-        self.bytes_allocated = 48; // 1 Super-Quin size
+        self.bytes_allocated = 48;
 
-        // Built-in evaluation routines
-        if expr.starts_with("math.sum([") && expr.contains(']') {
-            let inner = &expr[10..expr.find(']').unwrap()];
-            let mut sum = 0.0;
-            for part in inner.split(',') {
-                if let Ok(v) = part.trim().parse::<f64>() {
-                    sum += v;
-                }
-            }
-            if expr.contains('*') {
-                if let Some(mult_part) = expr.split('*').nth(1) {
-                    if let Ok(m) = mult_part.trim().parse::<f64>() {
-                        sum *= m;
-                    }
-                }
-            }
-            self.result = CellValue::Float(sum);
-            self.status = CellStatus::Success;
-            self.error_msg = None;
-            return;
-        }
-
-        if expr.starts_with("math.avg([") && expr.contains(']') {
-            let inner = &expr[10..expr.find(']').unwrap()];
-            let mut sum = 0.0;
-            let mut count = 0;
-            for part in inner.split(',') {
-                if let Ok(v) = part.trim().parse::<f64>() {
-                    sum += v;
-                    count += 1;
-                }
-            }
-            let avg = if count > 0 { sum / count as f64 } else { 0.0 };
-            self.result = CellValue::Float(avg);
-            self.status = CellStatus::Success;
-            self.error_msg = None;
-            return;
-        }
-
-        if expr.starts_with("cml.tag(") && expr.ends_with(')') {
-            let inner = &expr[8..expr.len() - 1];
+        // Poet CML / Sentinel UI compatibility helpers
+        let body = expr.strip_prefix('=').map(str::trim).unwrap_or(expr);
+        if body.starts_with("cml.tag(") && body.ends_with(')') {
+            let inner = &body[8..body.len() - 1];
             let parts: Vec<&str> = inner
                 .split(',')
                 .map(|s| s.trim().trim_matches('"'))
@@ -184,7 +173,7 @@ impl VibeCell {
             }
         }
 
-        if expr == "sentinel.slg_arena_status()" {
+        if body == "sentinel.slg_arena_status()" {
             self.result =
                 CellValue::Text("42MB Arena Active · 917,504 Quins capacity · Zero Heap".into());
             self.status = CellStatus::Success;
@@ -192,81 +181,71 @@ impl VibeCell {
             return;
         }
 
-        if expr == "triples.count()" {
+        if body == "triples.count()" {
             self.result = CellValue::Integer(48);
             self.status = CellStatus::Success;
             self.error_msg = None;
             return;
         }
 
-        // Direct number parsing
-        if let Ok(i) = expr.parse::<i64>() {
-            self.result = CellValue::Integer(i);
-            self.status = CellStatus::Success;
-            self.error_msg = None;
-            return;
-        }
+        // Lower `math.sum([...])` / `math.avg([...])` shorthand into valid VibeScript pure expressions
+        // so the entire formula (including trailing `* 1.15`, `+ ...`, etc.) runs through `vibe::eval_cell`.
+        let lowered = lower_sheet_math_helpers(body);
+        let cell_src = format!("= {lowered}");
 
-        if let Ok(f) = expr.parse::<f64>() {
-            self.result = CellValue::Float(f);
-            self.status = CellStatus::Success;
-            self.error_msg = None;
-            return;
+        let mut host = vibe::LocalHost::default();
+        let mut env = vibe::Env::default();
+        match vibe::eval_cell(&cell_src, &mut host, &mut env) {
+            Ok(val) => {
+                self.result = CellValue::from_vibe_value(&val);
+                self.status = CellStatus::Success;
+                self.error_msg = None;
+            }
+            Err(diag) => {
+                self.result = CellValue::Empty;
+                self.status = CellStatus::Error;
+                self.error_msg = Some(format!("{:?}: {}", diag.code, diag.message));
+            }
         }
-
-        // String literal
-        if (expr.starts_with('"') && expr.ends_with('"'))
-            || (expr.starts_with('\'') && expr.ends_with('\''))
-        {
-            self.result = CellValue::Text(expr[1..expr.len() - 1].to_string());
-            self.status = CellStatus::Success;
-            self.error_msg = None;
-            return;
-        }
-
-        // Arithmetic expression (e.g. 10 + 20 * 2)
-        if let Some(res) = evaluate_simple_arithmetic(expr) {
-            self.result = CellValue::Float(res);
-            self.status = CellStatus::Success;
-            self.error_msg = None;
-            return;
-        }
-
-        // Fallback default evaluation as text token
-        self.result = CellValue::Text(format!("expr({})", expr));
-        self.status = CellStatus::Success;
-        self.error_msg = None;
     }
 }
 
-/// Very simple arithmetic evaluator supporting + - * / operators.
-fn evaluate_simple_arithmetic(expr: &str) -> Option<f64> {
-    let clean = expr.replace(' ', "");
-    if let Some(pos) = clean.rfind('+') {
-        let left = evaluate_simple_arithmetic(&clean[..pos])?;
-        let right = evaluate_simple_arithmetic(&clean[pos + 1..])?;
-        return Some(left + right);
+/// Lowers `math.sum([a, b, ...])` and `math.avg([a, b, ...])` into pure `f64` arithmetic
+/// expressions so compound formulas such as `math.sum([120.5, 45.2, 88.0]) * 1.15` execute
+/// natively through `vibe::eval_cell`.
+fn lower_sheet_math_helpers(body: &str) -> String {
+    if body.starts_with('\'') && body.ends_with('\'') && body.len() >= 2 {
+        return format!("\"{}\"", &body[1..body.len() - 1].replace('"', "\\\""));
     }
-    if let Some(pos) = clean.rfind('-') {
-        if pos > 0 {
-            let left = evaluate_simple_arithmetic(&clean[..pos])?;
-            let right = evaluate_simple_arithmetic(&clean[pos + 1..])?;
-            return Some(left - right);
+    for (prefix, is_avg) in [("math.sum([", false), ("math.avg([", true)] {
+        if let Some(start) = body.find(prefix) {
+            let after = &body[start + prefix.len()..];
+            if let Some(close_bracket) = after.find("])") {
+                let inner = &after[..close_bracket];
+                let nums: Option<Vec<f64>> = inner
+                    .split(',')
+                    .filter(|s| !s.trim().is_empty())
+                    .map(|s| s.trim().parse::<f64>().ok())
+                    .collect();
+                if let Some(vals) = nums {
+                    let computed = if vals.is_empty() {
+                        0.0
+                    } else if is_avg {
+                        vals.iter().sum::<f64>() / (vals.len() as f64)
+                    } else {
+                        vals.iter().sum::<f64>()
+                    };
+                    let lit = format!("{computed:?}");
+                    let mut out = String::new();
+                    out.push_str(&body[..start]);
+                    out.push_str(&lit);
+                    out.push_str(&after[close_bracket + 2..]);
+                    return out;
+                }
+            }
         }
     }
-    if let Some(pos) = clean.rfind('*') {
-        let left = evaluate_simple_arithmetic(&clean[..pos])?;
-        let right = evaluate_simple_arithmetic(&clean[pos + 1..])?;
-        return Some(left * right);
-    }
-    if let Some(pos) = clean.rfind('/') {
-        let left = evaluate_simple_arithmetic(&clean[..pos])?;
-        let right = evaluate_simple_arithmetic(&clean[pos + 1..])?;
-        if right != 0.0 {
-            return Some(left / right);
-        }
-    }
-    clean.parse::<f64>().ok()
+    body.to_string()
 }
 
 /// Build the interactive `<q-cell>` DOM element.
@@ -522,8 +501,8 @@ mod tests {
 
     #[test]
     fn test_vibe_cell_arithmetic() {
-        let mut cell = VibeCell {
-            id: "test2".into(),
+        let mut int_cell = VibeCell {
+            id: "test2_int".into(),
             formula: "100 * 2 + 50".into(),
             result: CellValue::Empty,
             status: CellStatus::Idle,
@@ -532,9 +511,74 @@ mod tests {
             bytes_allocated: 0,
             error_msg: None,
         };
-        cell.evaluate();
-        assert_eq!(cell.status, CellStatus::Success);
-        assert_eq!(cell.result, CellValue::Float(250.0));
+        int_cell.evaluate();
+        assert_eq!(int_cell.status, CellStatus::Success);
+        assert_eq!(int_cell.result, CellValue::Integer(250));
+
+        let mut float_cell = VibeCell {
+            id: "test2_float".into(),
+            formula: "100.0 * 2.0 + 50.0".into(),
+            result: CellValue::Empty,
+            status: CellStatus::Idle,
+            gas_limit: 10_000,
+            gas_consumed: 0,
+            bytes_allocated: 0,
+            error_msg: None,
+        };
+        float_cell.evaluate();
+        assert_eq!(float_cell.status, CellStatus::Success);
+        assert_eq!(float_cell.result, CellValue::Float(250.0));
+    }
+
+    #[test]
+    fn test_vibe_cell_real_vibe_engine_and_rejects_malformed_formula() {
+        // Real vibe::eval_cell builtins & lambdas (never fake "expr(...)")
+        let mut max_cell = VibeCell {
+            id: "test_max".into(),
+            formula: "math.max(12, 42)".into(),
+            result: CellValue::Empty,
+            status: CellStatus::Idle,
+            gas_limit: 10_000,
+            gas_consumed: 0,
+            bytes_allocated: 0,
+            error_msg: None,
+        };
+        max_cell.evaluate();
+        assert_eq!(max_cell.status, CellStatus::Success);
+        assert_eq!(max_cell.result, CellValue::Integer(42));
+
+        let mut map_cell = VibeCell {
+            id: "test_map".into(),
+            formula: "[1, 2, 3].map(|x| x * 10)".into(),
+            result: CellValue::Empty,
+            status: CellStatus::Idle,
+            gas_limit: 10_000,
+            gas_consumed: 0,
+            bytes_allocated: 0,
+            error_msg: None,
+        };
+        map_cell.evaluate();
+        assert_eq!(map_cell.status, CellStatus::Success);
+        assert_eq!(
+            map_cell.result,
+            CellValue::List(vec!["10".into(), "20".into(), "30".into()])
+        );
+
+        // Malformed expression must fail closed with CellStatus::Error rather than "expr(...)"
+        let mut bad_cell = VibeCell {
+            id: "test_bad".into(),
+            formula: "100 + *".into(),
+            result: CellValue::Empty,
+            status: CellStatus::Idle,
+            gas_limit: 10_000,
+            gas_consumed: 0,
+            bytes_allocated: 0,
+            error_msg: None,
+        };
+        bad_cell.evaluate();
+        assert_eq!(bad_cell.status, CellStatus::Error);
+        assert_eq!(bad_cell.result, CellValue::Empty);
+        assert!(bad_cell.error_msg.as_deref().unwrap_or("").contains("E001"));
     }
 
     #[test]

@@ -43,12 +43,12 @@ pub(crate) fn check_delimiter_balance(text: &str) -> Result<(), &'static str> {
     }
 }
 
-pub(crate) fn clean_vibe_script(text: &str) -> String {
-    let mut lines = Vec::new();
-    for line in text.lines() {
-        lines.push(line.trim_end());
-    }
-    lines.join("\n")
+pub(crate) fn clean_vibe_script(text: &str) -> Result<String, String> {
+    let prog = vibe::parse_program(text)
+        .map_err(|diag| format!("Format parse error ({:?}): {}", diag.code, diag.message))?;
+    Ok(vibe::project_program(&prog, &vibe::ProjectOptions::default())
+        .trim_end()
+        .to_string())
 }
 
 pub(crate) fn extract_script_outline(text: &str) -> Vec<String> {
@@ -109,11 +109,31 @@ fn syntax_check(container: &Element) -> Result<(), String> {
 }
 
 fn format_script(container: &Element) -> Result<(), String> {
-    if let Ok(html) = container.clone().dyn_into::<HtmlElement>() {
-        let text = html.inner_text();
-        let cleaned = clean_vibe_script(&text);
-        html.set_inner_text(&cleaned);
-    }
+    let text = if let Ok(html) = container.clone().dyn_into::<HtmlElement>() {
+        let t = html.inner_text();
+        let projected = match clean_vibe_script(&t) {
+            Ok(formatted) => formatted,
+            Err(err) => {
+                let _ = container.set_attribute("data-script-formatted", "false");
+                return Err(err);
+            }
+        };
+        html.set_inner_text(&projected);
+        projected
+    } else {
+        let t = container.text_content().unwrap_or_default();
+        match clean_vibe_script(&t) {
+            Ok(formatted) => {
+                container.set_text_content(Some(&formatted));
+                formatted
+            }
+            Err(err) => {
+                let _ = container.set_attribute("data-script-formatted", "false");
+                return Err(err);
+            }
+        }
+    };
+    let _ = text;
     container
         .set_attribute("data-script-formatted", "true")
         .map_err(|_| "Failed to mark script formatted.".to_string())
@@ -132,36 +152,57 @@ fn extract_outline(container: &Element) -> Result<(), String> {
         .map_err(|_| "Failed to write script outline.".to_string())
 }
 
-fn eval_script(container: &Element) -> Result<(), String> {
-    let text = container.text_content().unwrap_or_default();
+pub(crate) fn evaluate_vibe_source_action(text: &str) -> Result<String, String> {
     let trimmed = text.trim();
-    let src = if trimmed.starts_with('=') {
-        trimmed.to_string()
-    } else {
-        format!("={trimmed}")
-    };
+    if trimmed.is_empty() {
+        return Err("eval_error:E001:empty VibeScript source".to_string());
+    }
 
     let mut host = vibe::LocalHost::default();
     let mut env = vibe::Env::default();
 
-    let result_str = if let Ok(expr) = vibe::parse_cell(&src) {
-        let mut engine = vibe::Engine::new(&mut host, vibe::Budget::default());
-        match engine.eval_expr(&expr, &mut env) {
-            Ok(val) => format!("eval_ok:{val}"),
-            Err(diag) => format!("eval_error:{:?}", diag.code),
-        }
-    } else if let Ok(prog) = vibe::parse_program(trimmed) {
-        match vibe::check_program(&prog) {
-            Ok(_) => "eval_ok:program_checked".to_string(),
-            Err(diag) => format!("eval_error:{:?}", diag.code),
-        }
-    } else {
-        "eval_ok:pure_expression".to_string()
-    };
+    if trimmed.starts_with('=') {
+        return match vibe::eval_cell(trimmed, &mut host, &mut env) {
+            Ok(val) => Ok(format!("eval_ok:{val}")),
+            Err(diag) => Err(format!("eval_error:{:?}:{}", diag.code, diag.message)),
+        };
+    }
 
-    container
-        .set_attribute("data-vibe-eval", &result_str)
-        .map_err(|_| "Failed to record evaluation result.".to_string())
+    match vibe::parse_program(trimmed) {
+        Ok(prog) => match vibe::check_program(&prog) {
+            Ok(_) => {
+                let mut engine = vibe::Engine::with_program(&mut host, vibe::Budget::default(), &prog);
+                match engine.eval_program(&prog, &mut env) {
+                    Ok(val) => Ok(format!("eval_ok:{val}")),
+                    Err(diag) => Err(format!("eval_error:{:?}:{}", diag.code, diag.message)),
+                }
+            }
+            Err(diag) => Err(format!("eval_error:{:?}:{}", diag.code, diag.message)),
+        },
+        Err(prog_diag) => {
+            let cell_src = format!("= {trimmed}");
+            match vibe::eval_cell(&cell_src, &mut host, &mut env) {
+                Ok(val) => Ok(format!("eval_ok:{val}")),
+                Err(_) => Err(format!(
+                    "eval_error:{:?}:{}",
+                    prog_diag.code, prog_diag.message
+                )),
+            }
+        }
+    }
+}
+
+fn eval_script(container: &Element) -> Result<(), String> {
+    let text = container.text_content().unwrap_or_default();
+    match evaluate_vibe_source_action(&text) {
+        Ok(result_str) => container
+            .set_attribute("data-vibe-eval", &result_str)
+            .map_err(|_| "Failed to record evaluation result.".to_string()),
+        Err(err_str) => {
+            let _ = container.set_attribute("data-vibe-eval", &err_str);
+            Err(err_str)
+        }
+    }
 }
 
 #[cfg(test)]
@@ -188,5 +229,29 @@ mod tests {
         let outline = extract_script_outline(vibe_code);
         assert!(outline.contains(&"spin".to_string()));
         assert!(outline.contains(&"gauge".to_string()));
+    }
+
+    #[test]
+    fn format_uses_project_program_and_eval_rejects_parse_failures() {
+        let messy = "fn   double( x: i64 ) -> i64 {   return x*2; }";
+        let formatted = clean_vibe_script(messy).expect("projects valid VibeScript AST");
+        assert!(formatted.contains("fn double(x: i64) -> i64"));
+        assert!(vibe::parse_program(&formatted).is_ok());
+
+        assert!(clean_vibe_script("fn broken(").is_err());
+
+        assert_eq!(
+            evaluate_vibe_source_action("= 6 * 7").unwrap(),
+            "eval_ok:42"
+        );
+        assert_eq!(
+            evaluate_vibe_source_action("let a = 20; a + 22;").unwrap(),
+            "eval_ok:42"
+        );
+
+        let err = evaluate_vibe_source_action("fn broken_syntax(")
+            .expect_err("parse failure must not silently return eval_ok:pure_expression");
+        assert!(err.starts_with("eval_error:E001:"), "got: {err}");
+        assert!(!err.contains("eval_ok:pure_expression"));
     }
 }

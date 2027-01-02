@@ -1,5 +1,5 @@
-//! Native & WASM Morphism Studio — exposes all 1,186 categorical morphisms across
-//! 84 categories and 3,558 `NQuin48` ontology triples inside Poet HyperCanvas.
+//! Native & WASM Morphism Studio — exposes all 1,300 categorical morphisms across
+//! 84 categories and 3,900 `NQuin48` ontology triples inside Poet HyperCanvas.
 //!
 //! Copyright (c) 2026 Timothy Charles Holborn — CC BY-NC-ND 4.0.
 
@@ -41,7 +41,7 @@ pub struct MorphismInvokeOutcome {
     pub diagnostic: Option<String>,
 }
 
-/// Returns `(morphism_count, category_count, ontology_nquin_count)` (`(1186, 84, 3558)`).
+/// Returns `(morphism_count, category_count, ontology_nquin_count)` (`(1300, 84, 3900)`).
 pub fn morphism_catalog_stats() -> (usize, usize, usize) {
     #[cfg(not(target_arch = "wasm32"))]
     {
@@ -53,7 +53,7 @@ pub fn morphism_catalog_stats() -> (usize, usize, usize) {
     }
     #[cfg(target_arch = "wasm32")]
     {
-        (1186, 84, 3558)
+        (1300, 84, 3900)
     }
 }
 
@@ -82,7 +82,7 @@ pub fn list_morphism_categories() -> Vec<MorphismCategorySummary> {
     }
 }
 
-/// Searches the 1,186-morphism catalog by optional category and substring query.
+/// Searches the 1,300-morphism catalog by optional category and substring query.
 pub fn search_morphisms(
     category: Option<&str>,
     query: &str,
@@ -155,7 +155,10 @@ fn vibe_to_json(v: &Value) -> serde_json::Value {
         Value::String(s) | Value::Iri(s) | Value::Blank(s) | Value::Var(s) => {
             serde_json::Value::String(s.clone())
         }
-        Value::Prefixed(p, l) => serde_json::Value::String(format!("{p}:{l}")),
+        Value::Prefixed(pair) => {
+            let (p, l) = pair.as_ref();
+            serde_json::Value::String(format!("{p}:{l}"))
+        }
         Value::List(items) => serde_json::Value::Array(items.iter().map(vibe_to_json).collect()),
         Value::Record(map) => {
             let mut obj = serde_json::Map::new();
@@ -245,7 +248,7 @@ pub fn MorphismStudioBay(wb: Signal<Workbench>) -> Element {
             }
             input {
                 value: "{query}",
-                placeholder: "Filter 1,186 categorical morphisms...",
+                placeholder: "Filter 1,300 categorical morphisms...",
                 style: "padding:6px 8px;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(0,0,0,0.35);color:inherit;",
                 oninput: move |ev| query.set(ev.value()),
             }

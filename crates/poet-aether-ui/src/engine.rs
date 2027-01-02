@@ -14,7 +14,7 @@ use crate::wordnet_q42_ontology::{
 };
 use serde::{de::DeserializeOwned, Deserialize};
 use serde_json::json;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[allow(dead_code)]
 #[derive(Clone, Debug, Deserialize, Default)]
@@ -81,6 +81,7 @@ pub struct PoetRenderResult {
 
 pub struct PoetCapabilityHost {
     pub inner: vibe::LocalHost,
+    pub declared_capabilities: Option<BTreeSet<String>>,
     #[cfg(not(target_arch = "wasm32"))]
     pub asset_workspace: asset_production_vibe::AssetWorkspace,
 }
@@ -89,8 +90,18 @@ impl Default for PoetCapabilityHost {
     fn default() -> Self {
         Self {
             inner: vibe::LocalHost::default(),
+            declared_capabilities: None,
             #[cfg(not(target_arch = "wasm32"))]
             asset_workspace: asset_production_vibe::AssetWorkspace::default(),
+        }
+    }
+}
+
+impl PoetCapabilityHost {
+    pub fn with_declared_capabilities(declared: BTreeSet<String>) -> Self {
+        Self {
+            declared_capabilities: Some(declared),
+            ..Self::default()
         }
     }
 }
@@ -169,6 +180,17 @@ impl vibe::Host for PoetCapabilityHost {
         args: &vibe::Value,
         span: vibe::Span,
     ) -> Result<vibe::Value, vibe::Diagnostic> {
+        if let Some(ref declared) = self.declared_capabilities {
+            if !declared.contains("capability.invoke") || !declared.contains(id) {
+                return Err(vibe::Diagnostic::new(
+                    vibe::DiagCode::E300,
+                    span,
+                    format!(
+                        "E300: capability '{id}' invoked without declaration in requires [...]"
+                    ),
+                ));
+            }
+        }
         #[cfg(not(target_arch = "wasm32"))]
         {
             if asset_production_vibe::ontology::canonical_morphism_id(id).is_some() {
@@ -648,62 +670,243 @@ pub async fn invoke_json<T: DeserializeOwned>(
     serde_json::from_value(val).map_err(|e| e.to_string())
 }
 
-/// Ensures that any literal capability ID passed to `capability.invoke("<id>", ...)`
-/// inside a script that already declares `requires [ ... ]` is included in the `requires` header
-/// so `vibe::check_program` never fails with `E300: missing capability("<id>")`.
-pub fn ensure_invoked_capabilities_in_requires(source: &str) -> String {
-    if !source.contains("requires") || !source.contains("capability.invoke(\"") {
-        return source.to_string();
+fn verify_poet_program_capabilities(
+    prog: &vibe::Program,
+) -> Result<BTreeSet<String>, vibe::Diagnostic> {
+    let declared: BTreeSet<String> = prog.requires.iter().map(|c| c.id.clone()).collect();
+    for item in &prog.items {
+        check_poet_item_caps(item, &declared)?;
     }
-    let mut invoked = Vec::new();
-    let needle = "capability.invoke(\"";
-    let mut rest = source;
-    while let Some(pos) = rest.find(needle) {
-        let after = &rest[pos + needle.len()..];
-        if let Some(end_q) = after.find('"') {
-            let cap_id = &after[..end_q];
-            if !cap_id.is_empty() && !invoked.contains(&cap_id.to_string()) {
-                invoked.push(cap_id.to_string());
-            }
-            rest = &after[end_q + 1..];
-        } else {
-            break;
-        }
-    }
-    if invoked.is_empty() {
-        return source.to_string();
-    }
-    if let Some(req_pos) = source.find("requires") {
-        if let Some(open_br) = source[req_pos..].find('[') {
-            let insert_at = req_pos + open_br + 1;
-            let mut extra = String::new();
-            for cap in invoked {
-                let token = format!("capability(\"{cap}\")");
-                if !source.contains(&token) {
-                    extra.push_str(&format!(" {token},"));
-                }
-            }
-            if !extra.is_empty() {
-                let mut out = String::with_capacity(source.len() + extra.len());
-                out.push_str(&source[..insert_at]);
-                out.push_str(&extra);
-                out.push_str(&source[insert_at..]);
-                return out;
-            }
-        }
-    }
-    source.to_string()
+    Ok(declared)
 }
 
-/// `poet_eval` seam — evaluates VibeScript source via `PoetCapabilityHost` (and upgrades to
-/// `qualia-core-db` `PoetSnapshot` when `native-engine` is enabled, falling back cleanly to
-/// `PoetCapabilityHost` so no capability ever fails unserviced).
+fn check_poet_item_caps(
+    item: &vibe::Item,
+    declared: &BTreeSet<String>,
+) -> Result<(), vibe::Diagnostic> {
+    match item {
+        vibe::Item::Function(f) => {
+            for s in &f.body.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+        }
+        vibe::Item::Hook(h) => {
+            for s in &h.body.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+        }
+        vibe::Item::Statement(s) => check_poet_stmt_caps(s, declared)?,
+        vibe::Item::Cell(c) => check_poet_expr_caps(&c.expr, declared)?,
+        vibe::Item::Const(c) => check_poet_expr_caps(&c.value, declared)?,
+        _ => {}
+    }
+    Ok(())
+}
+
+fn check_poet_stmt_caps(
+    stmt: &vibe::Stmt,
+    declared: &BTreeSet<String>,
+) -> Result<(), vibe::Diagnostic> {
+    match stmt {
+        vibe::Stmt::Let { value, .. } => {
+            if let Some(v) = value {
+                check_poet_expr_caps(v, declared)?;
+            }
+        }
+        vibe::Stmt::LetPat { value, .. } => check_poet_expr_caps(value, declared)?,
+        vibe::Stmt::Assign { target, value, .. } => {
+            check_poet_expr_caps(target, declared)?;
+            check_poet_expr_caps(value, declared)?;
+        }
+        vibe::Stmt::Expr { expr, .. } | vibe::Stmt::Effect { expr, .. } => {
+            check_poet_expr_caps(expr, declared)?;
+        }
+        vibe::Stmt::Return { value, .. } | vibe::Stmt::Yield { value, .. } => {
+            if let Some(v) = value {
+                check_poet_expr_caps(v, declared)?;
+            }
+        }
+        vibe::Stmt::If {
+            cond,
+            then_block,
+            else_block,
+            ..
+        } => {
+            check_poet_expr_caps(cond, declared)?;
+            for s in &then_block.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+            if let Some(eb) = else_block {
+                check_poet_stmt_caps(eb, declared)?;
+            }
+        }
+        vibe::Stmt::While { cond, body, .. } => {
+            check_poet_expr_caps(cond, declared)?;
+            for s in &body.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+        }
+        vibe::Stmt::For { iter, body, .. } => {
+            check_poet_expr_caps(iter, declared)?;
+            for s in &body.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+        }
+        vibe::Stmt::Transaction { args, body, .. } => {
+            for a in args {
+                check_poet_expr_caps(&a.value, declared)?;
+            }
+            for s in &body.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+        }
+        vibe::Stmt::Block(b) => {
+            for s in &b.stmts {
+                check_poet_stmt_caps(s, declared)?;
+            }
+        }
+        vibe::Stmt::Match {
+            scrutinee, arms, ..
+        } => {
+            check_poet_expr_caps(scrutinee, declared)?;
+            for arm in arms {
+                match &arm.body {
+                    vibe::ArmBody::Expr(e) => check_poet_expr_caps(e, declared)?,
+                    vibe::ArmBody::Block(b) => {
+                        for s in &b.stmts {
+                            check_poet_stmt_caps(s, declared)?;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_poet_expr_caps(
+    expr: &vibe::Expr,
+    declared: &BTreeSet<String>,
+) -> Result<(), vibe::Diagnostic> {
+    match &expr.kind {
+        vibe::ExprKind::Call { callee, args, .. } => {
+            let is_cap_invoke = matches!(
+                &callee.kind,
+                vibe::ExprKind::Member { recv, name }
+                    if name == "invoke"
+                        && matches!(&recv.kind, vibe::ExprKind::Ident(ns) if ns == "capability")
+            );
+            if is_cap_invoke {
+                if !declared.contains("capability.invoke") {
+                    return Err(vibe::Diagnostic::new(
+                        vibe::DiagCode::E300,
+                        expr.span,
+                        "E300: missing capability(\"capability.invoke\") in requires [...]",
+                    ));
+                }
+                let target_opt = args.iter().find_map(|a| match a {
+                    vibe::Arg::Pos(vibe::Expr {
+                        kind: vibe::ExprKind::Literal(vibe::Literal::String(s)),
+                        ..
+                    }) => Some(s.as_str()),
+                    vibe::Arg::Named(vibe::NamedArg {
+                        name,
+                        value:
+                            vibe::Expr {
+                                kind: vibe::ExprKind::Literal(vibe::Literal::String(s)),
+                                ..
+                            },
+                        ..
+                    }) if name == "capability" || name == "id" => Some(s.as_str()),
+                    _ => None,
+                });
+                if let Some(target) = target_opt {
+                    if !declared.contains(target) {
+                        return Err(vibe::Diagnostic::new(
+                            vibe::DiagCode::E300,
+                            expr.span,
+                            format!(
+                                "E300: missing capability(\"{target}\") in requires [...] for capability.invoke(\"{target}\")"
+                            ),
+                        ));
+                    }
+                }
+            }
+            check_poet_expr_caps(callee, declared)?;
+            for a in args {
+                match a {
+                    vibe::Arg::Pos(e) | vibe::Arg::Named(vibe::NamedArg { value: e, .. }) => {
+                        check_poet_expr_caps(e, declared)?;
+                    }
+                }
+            }
+        }
+        vibe::ExprKind::Record(fields) => {
+            for f in fields {
+                check_poet_expr_caps(&f.value, declared)?;
+            }
+        }
+        vibe::ExprKind::List(items) | vibe::ExprKind::Interpolate(items) => {
+            for it in items {
+                check_poet_expr_caps(it, declared)?;
+            }
+        }
+        vibe::ExprKind::Binary { left, right, .. }
+        | vibe::ExprKind::Index {
+            recv: left,
+            index: right,
+            ..
+        }
+        | vibe::ExprKind::Pipe { left, right } => {
+            check_poet_expr_caps(left, declared)?;
+            check_poet_expr_caps(right, declared)?;
+        }
+        vibe::ExprKind::Unary { expr: inner, .. }
+        | vibe::ExprKind::Try(inner)
+        | vibe::ExprKind::Await(inner)
+        | vibe::ExprKind::Member { recv: inner, .. }
+        | vibe::ExprKind::Lambda { body: inner, .. } => {
+            check_poet_expr_caps(inner, declared)?;
+        }
+        vibe::ExprKind::IfElse {
+            cond,
+            then_value,
+            else_value,
+        } => {
+            check_poet_expr_caps(cond, declared)?;
+            check_poet_expr_caps(then_value, declared)?;
+            check_poet_expr_caps(else_value, declared)?;
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+/// `poet_eval` seam — evaluates VibeScript source fail-closed via `PoetCapabilityHost` (and
+/// upgrades to `qualia-core-db` `PoetSnapshot` when `native-engine` is enabled, never silently
+/// auto-granting missing `requires [...]` capability declarations).
 pub async fn eval(
     source: String,
     as_cell: bool,
     function: Option<String>,
 ) -> Result<PoetEvalResult, String> {
-    let source = ensure_invoked_capabilities_in_requires(&source);
+    if !as_cell && !source.trim_start().starts_with('=') {
+        if let Ok(parsed_prog) = vibe::parse_program(&source) {
+            if let Err(cap_diag) = verify_poet_program_capabilities(&parsed_prog) {
+                return Ok(PoetEvalResult {
+                    ok: false,
+                    value: String::new(),
+                    diagnostic: Some(format!("{:?}: {}", cap_diag.code, cap_diag)),
+                    revision: 1,
+                    committed: 0,
+                    honesty: "held".to_string(),
+                    language: vibe::LANGUAGE_VERSION.to_string(),
+                    value_cbor_hex: String::new(),
+                });
+            }
+        }
+    }
+
     #[cfg(all(not(target_arch = "wasm32"), feature = "native-engine"))]
     {
         let mut snap = qualia_core_db::poet_host::PoetSnapshot::live();
@@ -718,9 +921,11 @@ pub async fn eval(
             snap.eval_cell_src(&cell_src)
         } else if let Ok(v) = snap.eval_program_src(&source) {
             Ok(v)
-        } else {
+        } else if vibe::parse_program(&source).is_err() {
             let cell_src = format!("= {source}");
             snap.eval_cell_src(&cell_src)
+        } else {
+            snap.eval_program_src(&source)
         };
         if let Ok(val) = res {
             return Ok(PoetEvalResult {
@@ -739,8 +944,11 @@ pub async fn eval(
     let mut host = PoetCapabilityHost::default();
     let mut env = vibe::Env::default();
     let res = if let Some(ref fn_name) = function {
-        vibe::load_program(&source)
-            .and_then(|prog| vibe::eval_function(&prog, fn_name, Vec::new(), &mut host, &mut env))
+        vibe::load_program(&source).and_then(|prog| {
+            let declared = verify_poet_program_capabilities(&prog)?;
+            host.declared_capabilities = Some(declared);
+            vibe::eval_function(&prog, fn_name, Vec::new(), &mut host, &mut env)
+        })
     } else if as_cell || source.trim_start().starts_with('=') {
         let cell_src = if source.trim_start().starts_with('=') {
             source.clone()
@@ -749,13 +957,14 @@ pub async fn eval(
         };
         vibe::eval_cell(&cell_src, &mut host, &mut env)
     } else {
-        match vibe::parse_program(&source).and_then(|prog| {
-            vibe::check_program(&prog)?;
-            let mut engine =
-                vibe::Engine::with_program(&mut host, vibe::Budget::default(), &prog);
-            engine.eval_program(&prog, &mut env)
-        }) {
-            Ok(v) => Ok(v),
+        match vibe::parse_program(&source) {
+            Ok(prog) => vibe::check_program(&prog).and_then(|_| {
+                let declared = verify_poet_program_capabilities(&prog)?;
+                host.declared_capabilities = Some(declared);
+                let mut engine =
+                    vibe::Engine::with_program(&mut host, vibe::Budget::default(), &prog);
+                engine.eval_program(&prog, &mut env)
+            }),
             Err(_) => {
                 let cell_src = format!("= {source}");
                 vibe::eval_cell(&cell_src, &mut host, &mut env)
@@ -775,13 +984,18 @@ pub async fn eval(
             value_cbor_hex: String::new(),
         }),
         Err(diag) => {
-            if let Some(studio_res) = try_eval_direct_studio_call(&source) {
-                return Ok(studio_res);
+            if diag.code != vibe::DiagCode::E300
+                && !source.contains("capability.invoke")
+                && function.is_none()
+            {
+                if let Some(studio_res) = try_eval_direct_studio_call(&source) {
+                    return Ok(studio_res);
+                }
             }
             Ok(PoetEvalResult {
                 ok: false,
                 value: String::new(),
-                diagnostic: Some(diag.to_string()),
+                diagnostic: Some(format!("{:?}: {}", diag.code, diag)),
                 revision: 1,
                 committed: host.inner.committed,
                 honesty: "held".to_string(),
@@ -995,7 +1209,7 @@ pub async fn render_preview(
 /// Live ALL_BOUND bind — `GraphDatabase.lexicon_manifest`.
 pub async fn lexicon_manifest(path: String) -> Result<PoetEvalResult, String> {
     let src = format!(
-        "requires [ capability(\"capability.invoke\") ]; effect fn run() {{ return capability.invoke(\"GraphDatabase.lexicon_manifest\", {{ path: {:?} }}); }}",
+        "requires [ capability(\"capability.invoke\"), capability(\"GraphDatabase.lexicon_manifest\") ]; effect fn run() {{ return capability.invoke(\"GraphDatabase.lexicon_manifest\", {{ path: {:?} }}); }}",
         path
     );
     eval(src, false, Some("run".into())).await
@@ -1004,7 +1218,7 @@ pub async fn lexicon_manifest(path: String) -> Result<PoetEvalResult, String> {
 /// Live ALL_BOUND bind. Reopen defaults `create: false` so a missing volume stays held.
 pub async fn volume_open(path: String, create: bool) -> Result<PoetEvalResult, String> {
     let src = format!(
-        "requires [ capability(\"capability.invoke\") ]; effect fn run() {{ return capability.invoke(\"GraphDatabase.volume_open\", {{ path: {:?}, create: {} }}); }}",
+        "requires [ capability(\"capability.invoke\"), capability(\"GraphDatabase.volume_open\") ]; effect fn run() {{ return capability.invoke(\"GraphDatabase.volume_open\", {{ path: {:?}, create: {} }}); }}",
         path, create
     );
     eval(src, false, Some("run".into())).await
@@ -1013,7 +1227,7 @@ pub async fn volume_open(path: String, create: bool) -> Result<PoetEvalResult, S
 /// Live ALL_BOUND bind. Callers must celebrate only when `written > 0`.
 pub async fn volume_commit(path: String) -> Result<PoetEvalResult, String> {
     let src = format!(
-        "requires [ capability(\"capability.invoke\") ]; effect fn run() {{ return capability.invoke(\"GraphDatabase.volume_commit\", {{ path: {:?} }}); }}",
+        "requires [ capability(\"capability.invoke\"), capability(\"GraphDatabase.volume_commit\") ]; effect fn run() {{ return capability.invoke(\"GraphDatabase.volume_commit\", {{ path: {:?} }}); }}",
         path
     );
     eval(src, false, Some("run".into())).await

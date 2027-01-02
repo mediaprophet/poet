@@ -4,7 +4,7 @@ use crate::engine::{self, PoetEvalResult};
 use crate::gpu_frame::PoetGpuFrame;
 use aether::prelude::*;
 
-const RISK: &str = r#"requires [ capability("capability.invoke") ];
+const RISK: &str = r#"requires [ capability("capability.invoke"), capability("ClinicalRisk.framingham") ];
 effect fn risk() {
     return capability.invoke("ClinicalRisk.framingham", {
         age: 55,

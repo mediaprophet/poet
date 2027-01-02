@@ -3,7 +3,7 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const CODEC_MATRIX: &str = r#"requires [ capability("capability.invoke") ];
+const CODEC_MATRIX: &str = r#"requires [ capability("capability.invoke"), capability("Codecs.matrix") ];
 effect fn list_codecs() {
     return capability.invoke("Codecs.matrix", {});
 }

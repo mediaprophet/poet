@@ -83,7 +83,7 @@ fn SpatialKernel(
     }
 }
 
-const HULL: &str = r#"requires [ capability("capability.invoke") ];
+const HULL: &str = r#"requires [ capability("capability.invoke"), capability("ComputationalGeometry.convex_hull_2") ];
 effect fn hull() {
     return capability.invoke("ComputationalGeometry.convex_hull_2", {
         points: [[0.2,0.6],[0.3,0.3],[0.6,0.2],[0.8,0.5],[0.6,0.8],[0.4,0.8],[0.5,0.5]]
@@ -91,13 +91,13 @@ effect fn hull() {
 }
 "#;
 
-const KIN: &str = r#"requires [ capability("capability.invoke") ];
+const KIN: &str = r#"requires [ capability("capability.invoke"), capability("EngineeringAnalysis.kinematics") ];
 effect fn path() {
     return capability.invoke("EngineeringAnalysis.kinematics", { x0: 0.12, v0: 0.1, a: 0.015, t: [0,1,2,3,4,5] });
 }
 "#;
 
-const AXES: &str = r#"requires [ capability("capability.invoke") ];
+const AXES: &str = r#"requires [ capability("capability.invoke"), capability("Manifold.axes") ];
 effect fn axes() {
     return capability.invoke("Manifold.axes", null);
 }

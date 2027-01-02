@@ -326,7 +326,13 @@ impl SynthContainerModule {
             .map(|a| format!("{a:?}"))
             .collect();
 
-        // Strip leading `requires [...]` from `vibe_recipe_source` when embedding so `requires` appears once at top of module
+        // Extract declared `requires [...]` line from `vibe_recipe_source` if present
+        let requires_header = self
+            .vibe_recipe_source
+            .lines()
+            .find(|l| l.trim_start().starts_with("requires "))
+            .map(|l| l.trim().to_string())
+            .unwrap_or_else(|| "requires [ capability(\"capability.invoke\") ];".to_string());
         let effect_body = self
             .vibe_recipe_source
             .lines()
@@ -337,7 +343,7 @@ impl SynthContainerModule {
         let raw_vibe = format!(
             "// Webizen Poet & Synth Modular Container File (.pcon.vibe)\n\
              // License: {}\n\
-             requires [ capability(\"capability.invoke\") ];\n\n\
+             {}\n\n\
              fn module_manifest() {{\n\
              \x20   return {{\n\
              \x20       format_magic: {:?},\n\
@@ -360,6 +366,7 @@ impl SynthContainerModule {
              }}\n\n\
              {}\n",
             self.license_spdx,
+            requires_header,
             self.format_magic,
             self.module_id,
             self.version,
@@ -377,14 +384,13 @@ impl SynthContainerModule {
             self.license_spdx,
             effect_body.trim()
         );
-        Ok(crate::engine::ensure_invoked_capabilities_in_requires(&raw_vibe))
+        Ok(raw_vibe)
     }
 
     /// Parses, typechecks, and evaluates a `.pcon.vibe` VibeScript container module file
-    /// directly through the `vibe` engine (`module_manifest()`).
+    /// directly through the `vibe` engine (`module_manifest()`) without silent requires rewriting.
     pub fn from_pcon_vibe(vibe_source: &str) -> Result<Self, String> {
-        let normalized = crate::engine::ensure_invoked_capabilities_in_requires(vibe_source);
-        let prog = vibe::load_program(&normalized).map_err(|d| d.to_string())?;
+        let prog = vibe::load_program(vibe_source).map_err(|d| d.to_string())?;
         let mut host = crate::engine::PoetCapabilityHost::default();
         let mut env = vibe::Env::default();
         let val = vibe::eval_function(&prog, "module_manifest", Vec::new(), &mut host, &mut env)
@@ -775,7 +781,7 @@ pub fn synthesize_industry_container_module(
                     ],
                 },
             ],
-            r#"requires [ capability("capability.invoke") ];
+            r#"requires [ capability("capability.invoke"), capability("Codecs.matrix") ];
 effect fn run_module() {
     return capability.invoke("Codecs.matrix", { domain: "sound-spatial-hrtf", sample_rate: 96000, ambisonic_order: 3 });
 }"#,
@@ -807,7 +813,7 @@ effect fn run_module() {
                     ],
                 },
             ],
-            r#"requires [ capability("capability.invoke") ];
+            r#"requires [ capability("capability.invoke"), capability("WgslForge.generate") ];
 effect fn run_module() {
     return capability.invoke("WgslForge.generate", { domain: "film-compositor-hdr10", fps: 24 });
 }"#,
@@ -843,7 +849,7 @@ effect fn run_module() {
                     ],
                 },
             ],
-            r#"requires [ capability("capability.invoke") ];
+            r#"requires [ capability("capability.invoke"), capability("WgslForge.roofline") ];
 effect fn run_module() {
     return capability.invoke("WgslForge.roofline", { domain: "colour-acescg-lut3d", gamut: "Rec2020" });
 }"#,
@@ -895,7 +901,7 @@ effect fn run_module() {
                     ],
                 },
             ],
-            r#"requires [ capability("capability.invoke") ];
+            r#"requires [ capability("capability.invoke"), capability("ClinicalRisk.framingham") ];
 effect fn run_module() {
     return capability.invoke("ClinicalRisk.framingham", { age: 52, systolic_bp: 124, total_cholesterol_mmol: 4.9, hdl_cholesterol_mmol: 1.4 });
 }"#,
@@ -941,7 +947,7 @@ effect fn run_module() {
                     ],
                 },
             ],
-            r#"requires [ capability("capability.invoke") ];
+            r#"requires [ capability("capability.invoke"), capability("EngineeringAnalysis.kinematics") ];
 effect fn run_module() {
     return capability.invoke("EngineeringAnalysis.kinematics", { dof: 6, solver: "PGA-XPBD-Hamiltonian" });
 }"#,
@@ -990,7 +996,7 @@ effect fn run_module() {
                     ],
                 },
             ],
-            r#"requires [ capability("capability.invoke") ];
+            r#"requires [ capability("capability.invoke"), capability("SHACL.extensions") ];
 effect fn run_module() {
     return capability.invoke("SHACL.extensions", { domain: "legal-human-rights-cml" });
 }"#,

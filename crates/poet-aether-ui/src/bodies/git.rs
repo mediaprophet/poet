@@ -3,7 +3,7 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const GIT_STATUS: &str = r#"requires [ capability("capability.invoke") ];
+const GIT_STATUS: &str = r#"requires [ capability("capability.invoke"), capability("Git.status") ];
 effect fn git_status() {
     return capability.invoke("Git.status", {
         repo: "qualia-27062026",

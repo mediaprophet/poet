@@ -4,7 +4,7 @@ use crate::engine::{self, PoetEvalResult};
 use crate::gpu_frame::PoetGpuFrame;
 use aether::prelude::*;
 
-const LWW: &str = r#"requires [ capability("capability.invoke") ];
+const LWW: &str = r#"requires [ capability("capability.invoke"), capability("Social.lww") ];
 effect fn merge() {
     return capability.invoke("Social.lww", {
         local: { s: 1, p: 2, o: 10, clock: 1 },
@@ -13,7 +13,7 @@ effect fn merge() {
 }
 "#;
 
-const PEER: &str = r#"requires [ capability("capability.invoke") ];
+const PEER: &str = r#"requires [ capability("capability.invoke"), capability("Net.peer_hash") ];
 effect fn peer() {
     return capability.invoke("Net.peer_hash", "did:q42:preview");
 }
@@ -158,7 +158,7 @@ pub fn SocialBody() -> Element {
                             let art_did = artifact_did().clone();
 
                             let script = format!(
-                                "requires [ capability(\"capability.invoke\") ];\neffect fn seal_poet_contrib() {{\n    return capability.invoke(\"coop_contribution_log\", {{\n        project_id: \"{}\",\n        effort_minutes: {},\n        capital_cents: {},\n        roi_multiplier: {},\n        artifact_did: \"{}\"\n    }});\n}}\n",
+                                "requires [ capability(\"capability.invoke\"), capability(\"coop_contribution_log\") ];\neffect fn seal_poet_contrib() {{\n    return capability.invoke(\"coop_contribution_log\", {{\n        project_id: \"{}\",\n        effort_minutes: {},\n        capital_cents: {},\n        roi_multiplier: {},\n        artifact_did: \"{}\"\n    }});\n}}\n",
                                 pid, mins, cents, roi_str, art_did
                             );
 

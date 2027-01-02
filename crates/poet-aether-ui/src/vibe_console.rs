@@ -11,12 +11,12 @@ fn count() {
     return rows;
 }
 "#;
-const SAMPLE_INVOKE: &str = r#"requires [ capability("capability.invoke") ];
+const SAMPLE_INVOKE: &str = r#"requires [ capability("capability.invoke"), capability("CapabilityDiscovery.list") ];
 effect fn list() {
     return capability.invoke("CapabilityDiscovery.list", null);
 }
 "#;
-const SAMPLE_SPARQL: &str = r#"requires [ capability("capability.invoke") ];
+const SAMPLE_SPARQL: &str = r#"requires [ capability("capability.invoke"), capability("GraphDatabase.sparql") ];
 effect fn ask() {
     return capability.invoke("GraphDatabase.sparql", "ASK WHERE { ?s ?p ?o }");
 }

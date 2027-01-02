@@ -124,13 +124,45 @@ etalon-inference-contract = { path = "../etalon/crates/etalon-inference-contract
 etalon-inference-lab = { path = "../etalon/crates/etalon-inference-lab" }
 
 [patch."https://github.com/mediaprophet/qualiaDB.git"]
-qualia-core-db = { path = "../qualiaDB/crates/qualia-core-db" }
+hmc-kit = { path = "../qualiaDB/crates/hmc-kit" }
+qualia-acoustic-ble-mesh = { path = "../qualiaDB/crates/qualia-acoustic-ble-mesh" }
 qualia-app-contract = { path = "../qualiaDB/crates/qualia-app-contract" }
 qualia-audio = { path = "../qualiaDB/crates/qualia-audio" }
+qualia-audio-dsp = { path = "../qualiaDB/crates/qualia-audio-dsp" }
+qualia-authority = { path = "../qualiaDB/crates/qualia-authority" }
+qualia-computer-vision = { path = "../qualiaDB/crates/qualia-computer-vision" }
 qualia-cooperative-core = { path = "../qualiaDB/crates/qualia-cooperative-core" }
+qualia-core-db = { path = "../qualiaDB/crates/qualia-core-db" }
+qualia-core-types = { path = "../qualiaDB/crates/qualia-core-types" }
+qualia-crypto = { path = "../qualiaDB/crates/qualia-crypto" }
+qualia-crypto-library = { path = "../qualiaDB/crates/qualia-crypto-library" }
+qualia-domain-licence = { path = "../qualiaDB/crates/qualia-domain-licence" }
+qualia-etalon-sensing-bridge = { path = "../qualiaDB/crates/qualia-etalon-sensing-bridge" }
+qualia-fx-bridge = { path = "../qualiaDB/crates/qualia-fx-bridge" }
+qualia-geometry = { path = "../qualiaDB/crates/qualia-geometry" }
+qualia-geospatial = { path = "../qualiaDB/crates/qualia-geospatial" }
+qualia-hypermedia-authoring = { path = "../qualiaDB/crates/qualia-hypermedia-authoring" }
 qualia-inference-kernel = { path = "../qualiaDB/crates/qualia-inference-kernel" }
+qualia-medical = { path = "../qualiaDB/crates/qualia-medical" }
+qualia-nlp = { path = "../qualiaDB/crates/qualia-nlp" }
+qualia-poet-host = { path = "../qualiaDB/crates/qualia-poet-host" }
+qualia-research = { path = "../qualiaDB/crates/qualia-research" }
+qualia-sci-libs = { path = "../qualiaDB/crates/qualia-sci-libs" }
+qualia-science-validation = { path = "../qualiaDB/crates/qualia-science-validation" }
+qualia-seal-10d = { path = "../qualiaDB/crates/qualia-seal-10d" }
+qualia-semantic-library = { path = "../qualiaDB/crates/qualia-semantic-library" }
+qualia-sim = { path = "../qualiaDB/crates/qualia-sim" }
+qualia-solvers = { path = "../qualiaDB/crates/qualia-solvers" }
+qualia-specialized-libs = { path = "../qualiaDB/crates/qualia-specialized-libs" }
+qualia-storage-primitives = { path = "../qualiaDB/crates/qualia-storage-primitives" }
+qualia-tensor = { path = "../qualiaDB/crates/qualia-tensor" }
+qualia-thermodynamics = { path = "../qualiaDB/crates/qualia-thermodynamics" }
+qualia-vision = { path = "../qualiaDB/crates/qualia-vision" }
 vibe = { path = "../qualiaDB/crates/vibe" }
 vibescript-abi = { path = "../qualiaDB/crates/vibescript-abi" }
+webizen-render = { path = "../qualiaDB/crates/webizen-render" }
+webizen-runtime = { path = "../qualiaDB/crates/webizen-runtime" }
+work-graph = { path = "../qualiaDB/crates/work-graph" }
 
 [patch."https://github.com/mediaprophet/vibe-script.git"]
 vibescript-abi = { path = "../qualiaDB/crates/vibescript-abi" }

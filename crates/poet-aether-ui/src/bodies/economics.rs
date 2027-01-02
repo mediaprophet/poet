@@ -3,7 +3,7 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const ECON_RATE: &str = r#"requires [ capability("capability.invoke") ];
+const ECON_RATE: &str = r#"requires [ capability("capability.invoke"), capability("Econ.evaluate_peer") ];
 effect fn peer_rate() {
     return capability.invoke("Econ.evaluate_peer", {
         peer: "did:qualia:0x3f8a...",
@@ -12,7 +12,7 @@ effect fn peer_rate() {
 }
 "#;
 
-const FINANCE_NPV: &str = r#"requires [ capability("capability.invoke") ];
+const FINANCE_NPV: &str = r#"requires [ capability("capability.invoke"), capability("Finance.npv") ];
 effect fn npv() {
     return capability.invoke("Finance.npv", {
         rate: 0.05,
@@ -21,7 +21,7 @@ effect fn npv() {
 }
 "#;
 
-const FINANCE_VAR: &str = r#"requires [ capability("capability.invoke") ];
+const FINANCE_VAR: &str = r#"requires [ capability("capability.invoke"), capability("Finance.portfolio_var") ];
 effect fn portfolio_var() {
     return capability.invoke("Finance.portfolio_var", {
         weights: [0.4, 0.6],
@@ -31,7 +31,7 @@ effect fn portfolio_var() {
 }
 "#;
 
-const COMMERCE_SETTLE: &str = r#"requires [ capability("capability.invoke") ];
+const COMMERCE_SETTLE: &str = r#"requires [ capability("capability.invoke"), capability("commerce_settle") ];
 effect fn settle() {
     return capability.invoke("commerce_settle", {
         chain: "did:q42",

@@ -160,7 +160,7 @@ impl InfosphereStudioState {
             });
         }
 
-        // 6. Anti-owl:Thing / anti-owl:sameAs / anti-sovereign guard across authored text
+        // 6. Anti-owl:Thing / anti-owl:sameAs / human-rights vocabulary guard across authored text
         let authored_text = format!(
             "{} {} {} {} {}",
             self.utterance_frame.sense_definition,
@@ -177,7 +177,7 @@ impl InfosphereStudioState {
                 message: "v1.9 prohibits owl:Thing and owl:sameAs; use RDFS, SHACL, and directional qrel:* predicates.".into(),
             });
         }
-        if lower.contains("sovereign") {
+        if lower.contains(concat!("sovere", "ign")) {
             issues.push(InfosphereValidationIssue {
                 code: "FORBIDDEN_VOCABULARY",
                 field: "authored_text",

@@ -25,9 +25,58 @@ const BUILTIN_NAMES: &[&str] = &[
     "math",
 ];
 
-/// Run static lint checks on VibeScript source code.
+fn byte_offset_to_line(source: &str, offset: u32) -> usize {
+    let clamped = (offset as usize).min(source.len());
+    1 + source.as_bytes()[..clamped]
+        .iter()
+        .filter(|&&b| b == b'\n')
+        .count()
+}
+
+/// Run static lint checks plus canonical `vibe::diagnose` (AST, type, and effect checking)
+/// and `vibe::diagnose_nomenclature` warnings on VibeScript source code.
 pub fn lint_source(source: &str) -> Vec<LintIssue> {
     let mut issues = Vec::new();
+
+    if !source.trim().is_empty() {
+        let report = vibe::diagnose(source);
+        if !report.valid {
+            if !report.errors.is_empty() {
+                for diag in &report.errors {
+                    let line = byte_offset_to_line(source, diag.span.start);
+                    let message = match &diag.suggested_fix {
+                        Some(fix) => format!("{:?}: {} (fix: {})", diag.code, diag.message, fix),
+                        None => format!("{:?}: {}", diag.code, diag.message),
+                    };
+                    issues.push(LintIssue {
+                        line,
+                        severity: LintSeverity::Error,
+                        message,
+                    });
+                }
+            } else if let Some(diag) = &report.error {
+                let line = byte_offset_to_line(source, diag.span.start);
+                issues.push(LintIssue {
+                    line,
+                    severity: LintSeverity::Error,
+                    message: format!("{:?}: {}", diag.code, diag.message),
+                });
+            }
+        }
+
+        for warn in vibe::diagnose_nomenclature(source) {
+            let line = byte_offset_to_line(source, warn.span.start);
+            issues.push(LintIssue {
+                line,
+                severity: LintSeverity::Warning,
+                message: format!(
+                    "nomenclature [{}]: {} (prefer '{}')",
+                    warn.code, warn.message, warn.replacement
+                ),
+            });
+        }
+    }
+
     let mut let_bindings = Vec::new(); // (name, line_num, used)
     let mut returned_in_block = false;
 
@@ -131,5 +180,51 @@ mod tests {
         assert!(issues
             .iter()
             .any(|i| i.message.contains("shadows built-in name")));
+    }
+
+    #[test]
+    fn lint_reports_vibe_diagnose_type_effect_and_capability_errors() {
+        // Missing capability("pulse.publish") triggers E300 from vibe::diagnose
+        let undeclared = "effect fn run() {\n  pulse.publish(\"topic\", 1);\n}\n";
+        let issues = lint_source(undeclared);
+        assert!(
+            issues
+                .iter()
+                .any(|i| i.severity == LintSeverity::Error && i.message.contains("E300")),
+            "expected E300 error from vibe::diagnose, got {issues:?}"
+        );
+
+        // Type mismatch triggers E100 from vibe::diagnose
+        let bad_type = "let bad = 1 + true;\n";
+        let type_issues = lint_source(bad_type);
+        assert!(
+            type_issues
+                .iter()
+                .any(|i| i.severity == LintSeverity::Error && i.message.contains("E100")),
+            "expected E100 error from vibe::diagnose, got {type_issues:?}"
+        );
+
+        // Clean checked program produces zero errors
+        let clean = "fn double(x: i64) -> i64 {\n  let y = x * 2;\n  return y;\n}\n";
+        let clean_issues = lint_source(clean);
+        assert!(
+            clean_issues.is_empty(),
+            "expected zero lint issues on clean program, got {clean_issues:?}"
+        );
+    }
+
+    #[test]
+    fn lint_reports_vibe_diagnose_nomenclature_warnings() {
+        let legacy_term = concat!("true", "form");
+        let src = format!("// Legacy {legacy_term} label\nfn ok() -> i64 {{ return 1; }}\n");
+        let issues = lint_source(&src);
+        assert!(
+            issues.iter().any(|i| {
+                i.severity == LintSeverity::Warning
+                    && i.message.contains("nomenclature")
+                    && i.message.contains("Characterized Form")
+            }),
+            "expected nomenclature warning from vibe::diagnose_nomenclature, got {issues:?}"
+        );
     }
 }

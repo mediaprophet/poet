@@ -3,25 +3,25 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const SHADER_LIST: &str = r#"requires [ capability("capability.invoke") ];
+const SHADER_LIST: &str = r#"requires [ capability("capability.invoke"), capability("Shaders.list") ];
 effect fn list_shaders() {
     return capability.invoke("Shaders.list", {});
 }
 "#;
 
-const WGSL_GENERATE: &str = r#"requires [ capability("capability.invoke") ];
+const WGSL_GENERATE: &str = r#"requires [ capability("capability.invoke"), capability("WgslForge.generate") ];
 effect fn gen_shader() {
     return capability.invoke("WgslForge.generate", { kernel: "affine-f32", workgroup_size: 64 });
 }
 "#;
 
-const WGSL_ROOFLINE: &str = r#"requires [ capability("capability.invoke") ];
+const WGSL_ROOFLINE: &str = r#"requires [ capability("capability.invoke"), capability("WgslForge.roofline") ];
 effect fn roofline() {
     return capability.invoke("WgslForge.roofline", { kernel: "gemm-tiled-f32", elements: 65536 });
 }
 "#;
 
-const WGSL_ATTENTION: &str = r#"requires [ capability("capability.invoke") ];
+const WGSL_ATTENTION: &str = r#"requires [ capability("capability.invoke"), capability("WgslForge.attention_synthesize") ];
 effect fn synth_attn() {
     return capability.invoke("WgslForge.attention_synthesize", { seq_len: 128, head_dim: 64 });
 }

@@ -3,7 +3,7 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const HARVEST_BOOKMARKS: &str = r#"requires [ capability("capability.invoke") ];
+const HARVEST_BOOKMARKS: &str = r#"requires [ capability("capability.invoke"), capability("Bookmarks.list") ];
 effect fn list_bookmarks() {
     return capability.invoke("Bookmarks.list", {
         shelf: "research"

@@ -77,7 +77,7 @@ fn print_usage() {
     println!("  poet export-pdf <profile> <out>    Print verifiable %PDF-1.7 + PAdES/QECP dossier (clinical|legal|housing|oversight)");
     println!("  poet synth-container <ind> <out>   Synthesize modular industry container (.pcon.vibe or .pcon.q42.yaml)");
     println!("  poet synth-manifold <ind> <out>    Synthesize modular industry manifold (.pman.vibe)");
-    println!("  poet morphisms [query]             Search all 1,186 Hypermedia & QualiaDB morphisms (84 categories)");
+    println!("  poet morphisms [query]             Search all 1,300 Hypermedia & QualiaDB morphisms (84 categories)");
     println!("  poet hmc-inspect <file.hmc>        Inspect & SHA-256 verify all files inside a .hmc container");
     println!("  poet hmc-extract <file.hmc> <dir>  Extract all files from a .hmc container for editing");
     println!("  poet hmc-pack <dir> <out.hmc>      Pack a directory of edited files into a sealed .hmc container");
@@ -181,7 +181,7 @@ fn main() {
                 eprintln!("Usage: poet hmc-pack <in-dir> <out.hmc>");
                 process::exit(1);
             }
-            let mut copy = poet_aether_ui::hmc_workspace::HmcWorkingCopy::pack_directory(std::path::Path::new(&args[2]))
+            let copy = poet_aether_ui::hmc_workspace::HmcWorkingCopy::pack_directory(std::path::Path::new(&args[2]))
                 .unwrap_or_else(|e| {
                     eprintln!("{e}");
                     process::exit(1);

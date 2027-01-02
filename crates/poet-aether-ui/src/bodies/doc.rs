@@ -3,13 +3,13 @@ use crate::tools::cml::AuraTray;
 use crate::tools::rich_text::RichTextTool;
 use aether::prelude::*;
 
-const DOC_LAYOUT: &str = r#"requires [ capability("capability.invoke") ];
+const DOC_LAYOUT: &str = r#"requires [ capability("capability.invoke"), capability("Document.layout_paragraph") ];
 effect fn layout_doc() {
     return capability.invoke("Document.layout_paragraph", { text: "HyperCanvas living document paragraph layout with Knuth-Plass line breaking.", measure_pt: 432.0 });
 }
 "#;
 
-const DOC_PROOF: &str = r#"requires [ capability("capability.invoke") ];
+const DOC_PROOF: &str = r#"requires [ capability("capability.invoke"), capability("Document.proof_check") ];
 effect fn proof_doc() {
     return capability.invoke("Document.proof_check", { text: "Verify epistemic clarity and citation grounding." });
 }

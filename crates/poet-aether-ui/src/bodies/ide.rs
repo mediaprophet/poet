@@ -4,7 +4,7 @@ use crate::engine::{self, PoetEvalResult};
 use crate::lexicon_bay::LexiconBay;
 use aether::prelude::*;
 
-const VIBE_REPL: &str = r#"requires [ capability("capability.invoke") ];
+const VIBE_REPL: &str = r#"requires [ capability("capability.invoke"), capability("Vibe.eval") ];
 effect fn repl_demo() {
     return capability.invoke("Vibe.eval", {
         script: "let x = 40 + 2; return x;"

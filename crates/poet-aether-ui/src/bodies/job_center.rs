@@ -3,7 +3,7 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const JOB_LIST_SRC: &str = r#"requires [ capability("capability.invoke") ];
+const JOB_LIST_SRC: &str = r#"requires [ capability("capability.invoke"), capability("Job.list") ];
 effect fn list_jobs() {
     return capability.invoke("Job.list", {});
 }

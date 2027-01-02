@@ -7,6 +7,8 @@ use vibe::{
     check_cell, check_program, parse_cell, parse_program, Diagnostic, Engine, Env, LocalHost, Value,
 };
 use vibe::{Budget, Host};
+#[path = "repl_commands.rs"]
+pub(crate) mod commands;
 #[path = "repl_sheet_host.rs"]
 pub(crate) mod sheet_host;
 
@@ -75,47 +77,127 @@ pub fn parse_repl_grants(args: &[String]) -> Result<Vec<String>, String> {
 /// Host-admitted local capability profile. Source requests never grant authority.
 /// This local host profile is not external project/provider authorization.
 pub fn run_repl_with_grants(grants: Vec<String>) -> io::Result<()> {
-    println!("Poet — VibeScript REPL v{}", vibe::LANGUAGE_VERSION);
-    println!("Vibe is the language; Poet is this creative shell.");
-    println!("Type an expression or cell statement to evaluate. Type 'exit' or Ctrl+D to quit.\n");
-    println!(
+    let stdin = io::stdin();
+    let mut stdout = io::stdout();
+    let reader = stdin.lock();
+    run_repl_with_io(grants, reader, &mut stdout)
+}
+
+/// Interactive REPL driver over generic `BufRead` and `Write` streams supporting
+/// multiline incomplete-block buffering (`{`, `(`, `[` outside strings/comments)
+/// and `:help`, `:type <expr>`, `:env`, `:capabilities`, `:history`, `:reset`, `:quit`.
+pub fn run_repl_with_io<R: BufRead, W: Write>(
+    grants: Vec<String>,
+    mut reader: R,
+    out: &mut W,
+) -> io::Result<()> {
+    writeln!(out, "Poet — VibeScript REPL v{}", vibe::LANGUAGE_VERSION)?;
+    writeln!(out, "Vibe is the language; Poet is this creative shell.")?;
+    writeln!(
+        out,
+        "Type an expression, multiline block, or :help for REPL commands. Type :quit or Ctrl+D to exit.\n"
+    )?;
+    writeln!(
+        out,
         "Local REPL grants: {}",
         if grants.is_empty() {
             "none".to_string()
         } else {
             grants.join(", ")
         }
-    );
+    )?;
 
     let mut host = sheet_host::ReplHost::new(grants.clone());
-    let mut session = SourceSession::new(grants, SessionLimits::default());
-    let stdin = io::stdin();
-    let mut stdout = io::stdout();
+    let mut session = SourceSession::new(grants.clone(), SessionLimits::default());
+    let mut meta = commands::ReplMetaState::default();
+    let mut pending = String::new();
 
     loop {
-        print!("vibe> ");
-        stdout.flush()?;
+        if pending.is_empty() {
+            write!(out, "vibe> ")?;
+        } else {
+            write!(out, "  ... ")?;
+        }
+        out.flush()?;
 
         let mut line = String::new();
-        if stdin.lock().read_line(&mut line)? == 0 {
+        if reader.read_line(&mut line)? == 0 {
+            if !pending.trim().is_empty() {
+                host.begin_submission();
+                match eval_session_line(pending.trim(), &mut host, &mut session) {
+                    Ok(result) => {
+                        meta.record_accepted_submission(pending.trim());
+                        writeln!(out, "{}", result.value)?;
+                    }
+                    Err(error) => {
+                        writeln!(out, "Error: {}", error.diagnostic.message)?;
+                    }
+                }
+            }
             break;
         }
 
         let trimmed = line.trim();
-        if trimmed == "exit" || trimmed == "quit" {
+        if pending.is_empty() {
+            if trimmed.is_empty() {
+                continue;
+            }
+            match commands::handle_meta_command(
+                trimmed,
+                &grants,
+                &mut session,
+                &mut meta,
+                &mut pending,
+                out,
+            )? {
+                commands::MetaCommandAction::Quit => break,
+                commands::MetaCommandAction::HandledContinue => continue,
+                commands::MetaCommandAction::NotMetaCommand => {}
+            }
+        } else if trimmed == ":reset" {
+            commands::handle_meta_command(
+                trimmed,
+                &grants,
+                &mut session,
+                &mut meta,
+                &mut pending,
+                out,
+            )?;
+            continue;
+        } else if trimmed == ":quit" || trimmed == ":q" {
             break;
         }
-        if trimmed.is_empty() {
+
+        if !pending.is_empty() {
+            pending.push('\n');
+        }
+        pending.push_str(line.trim_end_matches(&['\r', '\n'][..]));
+
+        if commands::scan_multiline_completeness(&pending)
+            == commands::BlockCompleteness::Incomplete
+        {
+            continue;
+        }
+
+        let submission = std::mem::take(&mut pending);
+        let sub_trimmed = submission.trim();
+        if sub_trimmed.is_empty() {
             continue;
         }
 
         host.begin_submission();
-        match eval_session_line(trimmed, &mut host, &mut session) {
-            Ok(result) => println!("{}", result.value),
+        match eval_session_line(sub_trimmed, &mut host, &mut session) {
+            Ok(result) => {
+                meta.record_accepted_submission(sub_trimmed);
+                writeln!(out, "{}", result.value)?;
+            }
             Err(error) => {
-                println!("Error: {}", error.diagnostic.message);
+                writeln!(out, "Error: {}", error.diagnostic.message)?;
                 if error.host_reconciliation_required {
-                    println!("Host outcome requires reconciliation; no retry was attempted.");
+                    writeln!(
+                        out,
+                        "Host outcome requires reconciliation; no retry was attempted."
+                    )?;
                 }
             }
         }
@@ -275,12 +357,18 @@ mod tests {
     }
 
     #[test]
-    fn bare_condition_preserves_vibe_0_1_truthiness() {
+    fn bare_condition_enforces_strict_bool_condition() {
         let mut host = LocalHost::default();
         let mut env = Env::default();
         assert_eq!(
-            eval_line("if 0 { 1 } else { 2 }", &mut host, &mut env).unwrap(),
+            eval_line("if false { 1 } else { 2 }", &mut host, &mut env).unwrap(),
             Value::I64(2)
+        );
+        assert_eq!(
+            eval_line("if 0 { 1 } else { 2 }", &mut host, &mut env)
+                .unwrap_err()
+                .code,
+            vibe::DiagCode::E100
         );
     }
 
@@ -299,6 +387,118 @@ mod tests {
         env.vars.insert("a".into(), Value::I64(10));
         let val = eval_line("a * 2", &mut host, &mut env).unwrap();
         assert_eq!(val, Value::I64(20));
+    }
+
+    #[test]
+    fn multiline_scanner_ignores_delimiters_inside_strings_and_comments() {
+        use super::commands::{scan_multiline_completeness, BlockCompleteness};
+
+        assert_eq!(
+            scan_multiline_completeness("fn add(a: i64, b: i64) -> i64 {"),
+            BlockCompleteness::Incomplete
+        );
+        assert_eq!(
+            scan_multiline_completeness("fn add(a: i64, b: i64) -> i64 {\n  return a + b;\n}"),
+            BlockCompleteness::Complete
+        );
+        // Unbalanced '{' inside a string or '//' comment must NOT mark line incomplete
+        assert_eq!(
+            scan_multiline_completeness("let s = \"unbalanced { [ (\"; // comment { ["),
+            BlockCompleteness::Complete
+        );
+        // Unclosed block comment stays incomplete until '*/'
+        assert_eq!(
+            scan_multiline_completeness("let x = 1; /* multi-line"),
+            BlockCompleteness::Incomplete
+        );
+        assert_eq!(
+            scan_multiline_completeness("let x = 1; /* multi-line\nclosed */"),
+            BlockCompleteness::Complete
+        );
+        assert_eq!(
+            scan_multiline_completeness("let bad = [1, 2);"),
+            BlockCompleteness::Malformed
+        );
+    }
+
+    #[test]
+    fn repl_buffers_multiline_blocks_and_executes_all_colon_commands() {
+        let input = "\
+fn triple(n: i64) -> i64 {\n\
+  let factor = 3;\n\
+  return n * factor;\n\
+}\n\
+let base: i64 = 14;\n\
+if base > 10 {\n\
+  triple(base)\n\
+} else {\n\
+  0\n\
+}\n\
+:help\n\
+:type base\n\
+:type base + 6\n\
+:type \"hello\"\n\
+:env\n\
+:capabilities\n\
+:history\n\
+:reset\n\
+:env\n\
+:quit\n\
+let unreachable_after_quit = 99;\n";
+
+        let mut output = Vec::new();
+        run_repl_with_io(
+            vec!["pulse.publish".to_string()],
+            io::Cursor::new(input.as_bytes()),
+            &mut output,
+        )
+        .expect("REPL session completes cleanly");
+
+        let transcript = String::from_utf8(output).unwrap();
+        assert!(
+            transcript.contains("  ... "),
+            "multiline blocks must show continuation prompt: {transcript}"
+        );
+        assert!(
+            transcript.contains("42"),
+            "multiline fn + multiline if must evaluate triple(14) == 42: {transcript}"
+        );
+        assert!(
+            transcript.contains(":type <expr>") && transcript.contains(":reset"),
+            ":help must list REPL commands: {transcript}"
+        );
+        assert!(
+            transcript.contains("base : i64"),
+            ":type base must report i64: {transcript}"
+        );
+        assert!(
+            transcript.contains("base + 6 : i64"),
+            ":type base + 6 must report i64: {transcript}"
+        );
+        assert!(
+            transcript.contains("\"hello\" : String"),
+            ":type \"hello\" must report String: {transcript}"
+        );
+        assert!(
+            transcript.contains("fn triple") && transcript.contains("base: i64 = 14"),
+            ":env must display defined function and binding: {transcript}"
+        );
+        assert!(
+            transcript.contains("Granted capabilities: pulse.publish"),
+            ":capabilities must display active grants: {transcript}"
+        );
+        assert!(
+            transcript.contains("1: fn triple"),
+            ":history must display numbered submissions: {transcript}"
+        );
+        assert!(
+            transcript.contains("Session reset.") && transcript.contains("Environment is empty."),
+            ":reset must clear session environment: {transcript}"
+        );
+        assert!(
+            !transcript.contains("99"),
+            ":quit must terminate loop before trailing input: {transcript}"
+        );
     }
 }
 

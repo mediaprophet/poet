@@ -4,19 +4,19 @@ use crate::engine::{self, PoetEvalResult};
 use crate::tools::sheet::SheetToolbar;
 use aether::prelude::*;
 
-const SUM: &str = r#"requires [ capability("capability.invoke") ];
+const SUM: &str = r#"requires [ capability("capability.invoke"), capability("Sheet.sum_range") ];
 effect fn sum() {
     return capability.invoke("Sheet.sum_range", { grid: [[1,2],[3,4]], range: "A1:B2" });
 }
 "#;
 
-const FORMULA: &str = r#"requires [ capability("capability.invoke") ];
+const FORMULA: &str = r#"requires [ capability("capability.invoke"), capability("Sheet.eval_formula") ];
 effect fn eval_formula() {
     return capability.invoke("Sheet.eval_formula", { formula: "=SUM(A1:B2)*1.15", grid: [[1,2],[3,4]] });
 }
 "#;
 
-const PIVOT: &str = r#"requires [ capability("capability.invoke") ];
+const PIVOT: &str = r#"requires [ capability("capability.invoke"), capability("Sheet.pivot_analyze") ];
 effect fn pivot() {
     return capability.invoke("Sheet.pivot_analyze", { dimension: "region", metric: "revenue" });
 }

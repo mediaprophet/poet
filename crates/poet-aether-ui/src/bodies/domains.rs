@@ -3,7 +3,7 @@
 use crate::engine::{self, PoetEvalResult};
 use aether::prelude::*;
 
-const DOMAIN_STATUS: &str = r#"requires [ capability("capability.invoke") ];
+const DOMAIN_STATUS: &str = r#"requires [ capability("capability.invoke"), capability("Domain.info") ];
 effect fn domain_status() {
     return capability.invoke("Domain.info", {
         domain: "thorne.id"
